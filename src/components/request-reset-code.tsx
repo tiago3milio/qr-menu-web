@@ -45,6 +45,11 @@ export function RequestResetCode({ onSent }: { onSent: (email: string, notice: s
           required
         />
       </Field>
+      {error ? (
+        <p role="alert" className="text-sm text-red-300">
+          {error}
+        </p>
+      ) : null}
       <Button type="submit" className="w-full" disabled={busy || wait > 0}>
         {busy ? "A enviar…" : wait > 0 ? `Podes reenviar em ${wait}s` : "Enviar código"}
       </Button>

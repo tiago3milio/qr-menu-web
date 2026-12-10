@@ -92,6 +92,11 @@ export function RegisterForm() {
         <input className={controlClass} type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10} />
         <span className="mt-1.5 block text-xs text-slate-500">Pelo menos 10 caracteres, com uma letra e um número.</span>
       </Field>
+      {error ? (
+        <p role="alert" className="text-sm text-red-300">
+          {error}
+        </p>
+      ) : null}
       <Button type="submit" className="w-full" disabled={sending}>
         {sending ? "A criar…" : "Criar conta"}
       </Button>

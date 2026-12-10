@@ -65,6 +65,11 @@ export function LoginForm() {
       <Field label="Palavra-passe">
         <input className={controlClass} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
       </Field>
+      {error ? (
+        <p role="alert" className="text-sm text-red-300">
+          {error}
+        </p>
+      ) : null}
       <Button type="submit" className="w-full" disabled={sending}>
         {sending ? "A entrar…" : "Entrar"}
       </Button>
