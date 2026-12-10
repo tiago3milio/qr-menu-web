@@ -14,7 +14,7 @@ export function ResetPasswordForm() {
     preset
       ? {
           email: preset,
-          notice: "Introduz o código de 6 dígitos do email. A conta ainda não tem palavra-passe.",
+          notice: "Introduz o código de 6 dígitos que recebeste por email.",
           justSent: false,
         }
       : null,
