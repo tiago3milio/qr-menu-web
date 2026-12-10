@@ -1,0 +1,123 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { ChevronDown, LogOut } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { roleLabel } from "@/lib/roles";
+import { clearSession, parseSession, readSessionRaw, subscribeSession } from "@/lib/session";
+
+type MenuBox = { top: number; left: number; width: number };
+
+export function SignOutButton({ compact = false }: { compact?: boolean }) {
+  const router = useRouter();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const [open, setOpen] = useState(false);
+  const [box, setBox] = useState<MenuBox | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const raw = useSyncExternalStore(subscribeSession, () => readSessionRaw() ?? "", () => "pending");
+  const session = raw === "pending" ? null : parseSession(raw || null);
+  const name = session?.user.name ?? "Conta";
+  const role = session ? roleLabel(session.user.role) : "";
+  const initial = name.trim().charAt(0).toUpperCase() || "C";
+
+  function place() {
+    const node = buttonRef.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    const width = Math.max(rect.width, 176);
+    const menuHeight = 52;
+    const openUp = rect.bottom + menuHeight + 16 > window.innerHeight;
+    const left = compact ? rect.left : Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8);
+    setBox({
+      top: openUp ? Math.max(8, rect.top - menuHeight - 8) : rect.bottom + 8,
+      left: compact ? rect.left : left,
+      width: compact ? rect.width : width,
+    });
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    place();
+    function onPointer(event: MouseEvent) {
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, compact]);
+
+  function leave() {
+    if (leaving) return;
+    setLeaving(true);
+    void clearSession().then(() => router.replace("/login"));
+  }
+
+  const menu =
+    open && box && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            style={{ top: box.top, left: box.left, width: box.width }}
+            className="fixed z-[80] rounded-2xl border border-white/10 bg-[#162033] p-1.5 shadow-xl"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={leave}
+              disabled={leaving}
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-100 transition hover:bg-rose-500/15 disabled:opacity-60"
+            >
+              <LogOut className="size-4" />
+              {leaving ? "A sair…" : "Sair"}
+            </button>
+          </div>,
+          document.body,
+        )
+      : null;
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-controls={menuId}
+        onClick={() => setOpen((value) => !value)}
+        className={
+          compact
+            ? "flex w-full items-center gap-2 rounded-2xl px-2 py-2 text-left transition hover:bg-white/5"
+            : "flex max-w-56 items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-2 py-1.5 text-left transition hover:bg-white/10"
+        }
+      >
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-xs font-semibold text-emerald-200">
+          {initial}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm text-slate-100">{name}</span>
+          {role ? <span className="block truncate text-xs text-slate-500">{role}</span> : null}
+        </span>
+        <ChevronDown className={`size-4 shrink-0 text-slate-400 transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {menu}
+    </div>
+  );
+}
