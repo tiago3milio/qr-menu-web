@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { SessionGate } from "@/components/session-gate";
+
+export const metadata: Metadata = {
+  title: "Área do restaurante",
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 

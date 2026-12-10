@@ -7,7 +7,8 @@ const display = Fraunces({ subsets: ["latin"], variable: "--font-display" });
 const sans = Outfit({ subsets: ["latin"], variable: "--font-marketing" });
 
 export const metadata: Metadata = {
-  title: "Termos — QR Menu",
+  title: "Termos",
+  alternates: { canonical: "/termos" },
   description: "O que o restaurante aceita ao usar o QR Menu.",
 };
 

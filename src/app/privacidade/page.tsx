@@ -7,7 +7,8 @@ const display = Fraunces({ subsets: ["latin"], variable: "--font-display" });
 const sans = Outfit({ subsets: ["latin"], variable: "--font-marketing" });
 
 export const metadata: Metadata = {
-  title: "Privacidade — QR Menu",
+  title: "Privacidade",
+  alternates: { canonical: "/privacidade" },
   description: "O que o QR Menu guarda da conta do restaurante e dos pedidos da mesa.",
 };
 

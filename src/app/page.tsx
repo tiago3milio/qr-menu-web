@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Fraunces, Outfit } from "next/font/google";
 import { FaqList } from "@/components/faq-list";
 import { MarketingShell } from "@/components/marketing-shell";
+
+export const metadata: Metadata = {
+  title: { absolute: "QR Menu" },
+  description: "O cliente lê a ementa no telemóvel. O pedido aparece na cozinha. O estabelecimento fica na tua área.",
+  alternates: { canonical: "/" },
+};
 
 const display = Fraunces({ subsets: ["latin"], variable: "--font-display" });
 const sans = Outfit({ subsets: ["latin"], variable: "--font-marketing" });
