@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
+import { resolveLogoUrl } from "@/lib/logo-url";
 
 const FALLBACK = "#0b1220";
 
@@ -20,6 +21,7 @@ export function QrImage({
   fgColor,
   accentColor,
   logoUrl,
+  displaySize = 208,
   onReady,
 }: {
   value: string;
@@ -27,16 +29,41 @@ export function QrImage({
   fgColor?: string | null;
   accentColor?: string | null;
   logoUrl?: string | null;
+  displaySize?: number;
   onReady?: (dataUrl: string) => void;
 }) {
   const fg = qrForeground(fgColor);
   const frame = accentColor && /^#[0-9a-fA-F]{6}$/.test(accentColor) ? accentColor : "#10b981";
+  const resolvedLogo = resolveLogoUrl(logoUrl);
+  const [embedLogo, setEmbedLogo] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const onReadyRef = useRef(onReady);
 
   useEffect(() => {
     onReadyRef.current = onReady;
   }, [onReady]);
+
+  useEffect(() => {
+    if (!resolvedLogo) {
+      setEmbedLogo(null);
+      return;
+    }
+    let cancelled = false;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      if (!cancelled) setEmbedLogo(resolvedLogo);
+    };
+    image.onerror = () => {
+      if (!cancelled) setEmbedLogo(null);
+    };
+    image.src = resolvedLogo;
+    return () => {
+      cancelled = true;
+      image.onload = null;
+      image.onerror = null;
+    };
+  }, [resolvedLogo]);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,11 +83,16 @@ export function QrImage({
       window.cancelAnimationFrame(first);
       window.clearTimeout(later);
     };
-  }, [fg, logoUrl, value]);
+  }, [fg, embedLogo, value]);
+
+  const compact = displaySize < 170;
 
   return (
-    <div className="inline-flex rounded-3xl p-2" style={{ backgroundColor: frame }}>
-      <div className="rounded-2xl bg-white p-2">
+    <div
+      className={`inline-flex ${compact ? "rounded-2xl p-1.5" : "rounded-3xl p-2"}`}
+      style={{ backgroundColor: frame }}
+    >
+      <div className={`${compact ? "rounded-xl p-1.5" : "rounded-2xl p-2"} bg-white`}>
         <QRCodeCanvas
           ref={canvasRef}
           value={value}
@@ -70,11 +102,11 @@ export function QrImage({
           bgColor="#ffffff"
           fgColor={fg}
           title={caption}
-          style={{ width: 208, height: 208 }}
+          style={{ width: displaySize, height: displaySize }}
           imageSettings={
-            logoUrl
+            embedLogo
               ? {
-                  src: logoUrl,
+                  src: embedLogo,
                   height: 96,
                   width: 96,
                   excavate: true,

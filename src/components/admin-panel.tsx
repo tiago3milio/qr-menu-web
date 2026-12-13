@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -8,14 +8,20 @@ import {
   ArrowUp,
   BarChart3,
   ChefHat,
+  ClipboardCopy,
+  Clock,
   CreditCard,
   Download,
-  EyeOff,
+  ExternalLink,
+  Eye,
   Pencil,
+  Plus,
   Printer,
   QrCode,
   Radio,
+  Search,
   Store,
+  Trash2,
   UtensilsCrossed,
   Users,
 } from "lucide-react";
@@ -37,6 +43,7 @@ import {
   type RestaurantProfile,
   type TeamMember,
 } from "@/lib/types";
+import { EstablishmentLogo } from "@/components/establishment-logo";
 import { QrImage } from "@/components/qr-image";
 import { BillingPanel } from "@/components/billing-panel";
 import { RestaurantSetup } from "@/components/owner-setup";
@@ -44,8 +51,6 @@ import { VenuePanel } from "@/components/venue-panel";
 import { ImageField } from "@/components/image-field";
 import { EmptyState } from "@/components/empty-state";
 import { SubmitLabel } from "@/components/submit-label";
-import { Button, Field, controlClass } from "@/components/form-kit";
-import { Button as UiButton } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -63,7 +68,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { DashboardShell, type DashboardNavItem } from "@/components/dashboard/shell";
-import { KpiCard } from "@/components/dashboard/kpi-card";
+import { KpiCard, KpiStripItem } from "@/components/dashboard/kpi-card";
 import { StatusBadge } from "@/components/dashboard/badge";
 import { DataTable, DataTableToolbar, FilterChip } from "@/components/dashboard/data-table";
 import { MenuAction, MenuDivider, RowMenu } from "@/components/dashboard/row-menu";
@@ -73,13 +78,16 @@ type Section = "venue" | "menu" | "qr" | "team" | "orders" | "analytics" | "bill
 const ADMIN_SECTIONS: Record<Section, { label: string; description: string }> = {
   venue: { label: "Estabelecimento", description: "Identidade, horários e aspeto do estabelecimento." },
   orders: { label: "Pedidos", description: "Pedidos de hoje em tempo real." },
-  menu: { label: "Menu", description: "Categorias, pratos, stock e sugestões." },
-  qr: { label: "QR Codes", description: "QR do estabelecimento e de cada mesa." },
+  menu: { label: "Ementa", description: "Categorias, pratos, stock e sugestões." },
+  qr: { label: "QR Codes", description: "Um QR na entrada. Um QR por mesa." },
   team: { label: "Equipa", description: "Convites e funções da staff." },
   analytics: { label: "Analytics", description: "Vendas do dia, ticket médio e pratos mais vendidos." },
   billing: { label: "Faturação", description: "Subscrição atual e pagamento à plataforma." },
 };
 type OrderFilter = "ALL" | KitchenOrder["status"];
+type MenuStockFilter = "ALL" | "IN_STOCK" | "SOLD_OUT";
+
+const MENU_QUICK_CATEGORIES = ["Entradas", "Pratos Principais", "Sobremesas", "Bebidas"] as const;
 type HiddenEntry =
   | { kind: "category"; category: MenuCategory }
   | { kind: "item"; categoryId: string; categoryName: string; item: MenuItem };
@@ -118,6 +126,21 @@ function visibleCategories(categories: MenuCategory[]) {
   return categories
     .filter((category) => category.active !== false)
     .map((category) => ({ ...category, items: category.items.filter((item) => item.active !== false) }));
+}
+
+function filterMenuCategories(categories: MenuCategory[], search: string, stock: MenuStockFilter) {
+  const q = search.trim().toLowerCase();
+  return visibleCategories(categories)
+    .map((category) => ({
+      ...category,
+      items: category.items.filter((item) => {
+        if (stock === "IN_STOCK" && item.soldOut) return false;
+        if (stock === "SOLD_OUT" && !item.soldOut) return false;
+        if (q && !item.name.toLowerCase().includes(q)) return false;
+        return true;
+      }),
+    }))
+    .filter((category) => !q || category.items.length > 0);
 }
 
 function hiddenEntries(categories: MenuCategory[]): HiddenEntry[] {
@@ -164,11 +187,17 @@ export function AdminPanel() {
   }, []);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [categoryName, setCategoryName] = useState("");
+  const [categoryComposerOpen, setCategoryComposerOpen] = useState(false);
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+  const [scheduleCategoryId, setScheduleCategoryId] = useState<string | null>(null);
+  const [menuSearch, setMenuSearch] = useState("");
+  const [menuStockFilter, setMenuStockFilter] = useState<MenuStockFilter>("ALL");
   const [qrTable, setQrTable] = useState<DiningTable | null>(null);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [tableCount, setTableCount] = useState("1");
-  const [orderFilter, setOrderFilter] = useState<OrderFilter>("ALL");
+  const [orderView, setOrderView] = useState<"kanban" | "list">("kanban");
+  const [orderStatusFilter, setOrderStatusFilter] = useState<OrderFilter>("ALL");
   const [salesRange, setSalesRange] = useState<"today" | "week" | "month">("today");
   const [selectedOrder, setSelectedOrder] = useState<KitchenOrder | null>(null);
   const [ordersLive, setOrdersLive] = useState<"connecting" | "live" | "offline">("connecting");
@@ -194,15 +223,33 @@ export function AdminPanel() {
     queryFn: () => api<TeamMember[]>("/api/auth/team"),
     enabled,
   });
+  const orderListFilter = orderView === "kanban" ? "ALL" : orderStatusFilter;
   const listedQuery = useQuery({
-    queryKey: queryKeys.orders(restaurantId ?? "", orderFilter),
+    queryKey: queryKeys.orders(restaurantId ?? "", orderListFilter),
     queryFn: () =>
       api<KitchenOrder[]>(
-        `/api/restaurants/${restaurantId}/orders${orderFilter === "ALL" ? "" : `?status=${orderFilter}`}`,
+        `/api/restaurants/${restaurantId}/orders${orderListFilter === "ALL" ? "" : `?status=${orderListFilter}`}`,
       ),
     enabled,
     placeholderData: keepPreviousData,
   });
+  const orderCountsQuery = useQuery({
+    queryKey: queryKeys.orders(restaurantId ?? "", "ALL"),
+    queryFn: () => api<KitchenOrder[]>(`/api/restaurants/${restaurantId}/orders`),
+    enabled: enabled && section === "orders",
+  });
+  const orderStatusCounts = useMemo(() => {
+    const orders = orderCountsQuery.data ?? [];
+    const counts: Record<OrderFilter, number> = {
+      ALL: orders.length,
+      PENDING: 0,
+      PREPARING: 0,
+      READY: 0,
+      DELIVERED: 0,
+    };
+    for (const order of orders) counts[order.status] += 1;
+    return counts;
+  }, [orderCountsQuery.data]);
   const salesQuery = useQuery({
     queryKey: queryKeys.sales(restaurantId ?? "", salesRange),
     queryFn: () =>
@@ -303,7 +350,7 @@ export function AdminPanel() {
   const navItems: DashboardNavItem[] = useMemo(
     () => [
       { id: "orders", label: "Pedidos", icon: <Radio className="size-4" />, description: ADMIN_SECTIONS.orders.description },
-      { id: "menu", label: "Menu", icon: <UtensilsCrossed className="size-4" />, description: ADMIN_SECTIONS.menu.description },
+      { id: "menu", label: "Ementa", icon: <UtensilsCrossed className="size-4" />, description: ADMIN_SECTIONS.menu.description },
       { id: "qr", label: "QR Codes", icon: <QrCode className="size-4" />, description: ADMIN_SECTIONS.qr.description },
       { id: "team", label: "Equipa", icon: <Users className="size-4" />, description: ADMIN_SECTIONS.team.description },
       { id: "analytics", label: "Analytics", icon: <BarChart3 className="size-4" />, description: ADMIN_SECTIONS.analytics.description },
@@ -399,14 +446,16 @@ export function AdminPanel() {
     }
   }
 
-  async function createCategory() {
-    if (categoryName.trim().length < 2) return;
+  async function createCategory(presetName?: string) {
+    const name = (presetName ?? categoryName).trim();
+    if (name.length < 2) return;
     setSaving(true);
     try {
       await api("/api/menu/categories", {
-        body: { name: categoryName.trim(), sortOrder: menu?.categories.length ?? 0 },
+        body: { name, sortOrder: menu?.categories.length ?? 0 },
       });
-      setCategoryName("");
+      if (!presetName) setCategoryName("");
+      setCategoryComposerOpen(false);
       notifySuccess("Categoria criada.");
       await refresh();
     } catch (reason) {
@@ -449,15 +498,6 @@ export function AdminPanel() {
       notifyError(reason instanceof ApiError ? reason.message : "Não foi possível renomear a categoria.");
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function toggleCategoryStock(category: MenuCategory) {
-    try {
-      await api(`/api/menu/categories/${category.id}/stock`, { method: "PATCH", body: { soldOut: !category.soldOut } });
-      await refresh();
-    } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar a categoria.");
     }
   }
 
@@ -571,6 +611,27 @@ export function AdminPanel() {
     }
   }
 
+  async function setTablesActive(targetTables: DiningTable[], active: boolean) {
+    const toChange = targetTables.filter((table) => table.active !== active);
+    if (toChange.length === 0) return;
+    setSaving(true);
+    try {
+      await Promise.all(
+        toChange.map((table) => api(`/api/tables/${table.id}`, { method: "PATCH", body: { active } })),
+      );
+      notifySuccess(
+        active
+          ? `${toChange.length} ${toChange.length === 1 ? "mesa ativada" : "mesas ativadas"}.`
+          : `${toChange.length} ${toChange.length === 1 ? "mesa desativada" : "mesas desativadas"}.`,
+      );
+      await refresh();
+    } catch (reason) {
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar as mesas.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function openOrder(orderId: string) {
     try {
       const detail = normalizeKitchenOrder(await api<unknown>(`/api/orders/${orderId}`));
@@ -598,6 +659,10 @@ export function AdminPanel() {
   }
 
   const venueUrl = restaurant ? `${windowOrigin()}/m/${restaurant.slug}` : "";
+  const visibleMenuCategories = menu ? visibleCategories(menu.categories) : [];
+  const canAddDish = visibleMenuCategories.length > 0;
+  const filteredMenuCategories = menu ? filterMenuCategories(menu.categories, menuSearch, menuStockFilter) : [];
+  const menuIsEmpty = menu ? visibleMenuCategories.length === 0 : true;
 
   if (needsRestaurant) {
     return <RestaurantSetup onReady={() => undefined} />;
@@ -606,21 +671,52 @@ export function AdminPanel() {
   return (
     <>
     <DashboardShell
-      brand="Gestor"
-      brandHint={restaurant?.name ?? "Restaurante"}
+      brand={restaurant?.name ?? "Gestor"}
+      brandHint="Gestor"
+      brandLogoUrl={restaurant?.logoUrl}
+      brandPrimaryColor={restaurant?.primaryColor}
       brandIcon={<Store className="size-4" />}
       items={navItems}
       activeId={section}
       onNavigate={(id) => setSection(id as Section)}
-      breadcrumbs={["Admin", currentSection.label]}
+      breadcrumbs={[restaurant?.name?.trim() || "Gestor", currentSection.label]}
       title={currentSection.label}
       description={
         section === "qr" && restaurant
-          ? `O QR aponta para /m/${restaurant.slug}`
+          ? `Ementa pública em /m/${restaurant.slug}`
           : currentSection.description
       }
+      actions={
+        section === "menu" && restaurant ? (
+          <>
+            <button
+              type="button"
+              className="dashboard-btn-secondary text-sm"
+              onClick={() => window.open(venueUrl, "_blank", "noopener,noreferrer")}
+            >
+              <Eye className="size-4" aria-hidden />
+              <span className="hidden sm:inline">Pré-visualizar ementa</span>
+              <span className="sm:hidden">Pré-visualizar</span>
+              <ExternalLink className="size-3.5 opacity-60" aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="dashboard-btn-forest text-sm"
+              disabled={!canAddDish || saving}
+              title={canAddDish ? undefined : "Cria primeiro uma categoria para adicionar pratos."}
+              onClick={() => setDraft(emptyDraft(visibleMenuCategories[0]?.id ?? ""))}
+            >
+              <Plus className="size-4" aria-hidden />
+              Novo prato
+            </button>
+          </>
+        ) : null
+      }
       footer={
-        <Link href="/kds" className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm text-emerald-300 hover:bg-white/5">
+        <Link
+          href="/kds"
+          className="dashboard-nav-btn flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm text-[rgba(244,247,242,0.9)]"
+        >
           <ChefHat className="size-4" />
           Abrir KDS
         </Link>
@@ -629,147 +725,450 @@ export function AdminPanel() {
       <div className="space-y-4">
           {section === "menu" && menu ? (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#0c1422] p-2">
-                <input
-                  value={categoryName}
-                  onChange={(event) => setCategoryName(event.target.value)}
-                  placeholder="Nova categoria"
-                  className={`${menuField} min-w-40 flex-1`}
-                />
-                <Button variant="ghost" size="sm" disabled={saving} onClick={() => void createCategory()}>
-                  Criar categoria
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={visibleCategories(menu.categories).length === 0}
-                  onClick={() => setDraft(emptyDraft(visibleCategories(menu.categories)[0]?.id ?? ""))}
-                >
-                  Novo prato
-                </Button>
-              </div>
-              {visibleCategories(menu.categories).map((category, categoryIndex) => (
-                <div key={category.id}>
-                  <div className="mb-2 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#0c1422] px-2 py-1.5">
-                    <input
-                      defaultValue={category.name}
-                      key={`${category.id}-${category.name}`}
-                      aria-label={`Nome de ${category.name}`}
-                      onBlur={(event) => void renameCategory(category, event.target.value)}
-                      className={`${menuField} min-w-36 max-w-xs flex-1`}
-                    />
-                    <div data-category-window className="flex items-center gap-2">
-                      <label className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                        Início
+              <div className="dashboard-card rounded-2xl p-3">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  {!menuIsEmpty ? (
+                    <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+                      <label className="relative min-w-0 flex-1">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ink-soft)]" aria-hidden />
                         <input
-                          type="time"
-                          aria-label={`Início de ${category.name}`}
-                          defaultValue={category.availableFrom ?? ""}
-                          key={`${category.id}-from-${category.availableFrom ?? ""}`}
-                          onBlur={(event) => {
-                            const root = event.currentTarget.closest("[data-category-window]");
-                            const until = (root?.querySelector("input[data-window='until']") as HTMLInputElement | null)?.value ?? "";
-                            void saveCategoryWindow(category, event.target.value, until);
-                          }}
-                          className={`${menuField} w-[7.25rem]`}
+                          value={menuSearch}
+                          onChange={(event) => setMenuSearch(event.target.value)}
+                          placeholder="Pesquisar por nome do prato..."
+                          className={`${menuField} w-full pl-9`}
+                          aria-label="Pesquisar pratos"
                         />
                       </label>
-                      <label className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                        Fim
+                      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por disponibilidade">
+                        {(
+                          [
+                            ["ALL", "Todos"],
+                            ["IN_STOCK", "Em stock"],
+                            ["SOLD_OUT", "Esgotados"],
+                          ] as const
+                        ).map(([id, label]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => setMenuStockFilter(id)}
+                            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                              menuStockFilter === id
+                                ? "bg-[var(--forest)] text-[var(--cream)]"
+                                : "border border-[var(--dash-card-border)] bg-white text-[var(--ink-soft)] hover:bg-[var(--cream)]"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-[var(--ink-soft)]">Cria a primeira categoria para começares a ementa.</p>
+                  )}
+
+                  <div className="shrink-0">
+                    {categoryComposerOpen ? (
+                      <div className="flex flex-wrap items-center gap-2">
                         <input
-                          type="time"
-                          data-window="until"
-                          aria-label={`Fim de ${category.name}`}
-                          defaultValue={category.availableUntil ?? ""}
-                          key={`${category.id}-until-${category.availableUntil ?? ""}`}
-                          onBlur={(event) => {
-                            const root = event.currentTarget.closest("[data-category-window]");
-                            const from = (root?.querySelector("input[type='time']:not([data-window='until'])") as HTMLInputElement | null)?.value ?? "";
-                            void saveCategoryWindow(category, from, event.target.value);
+                          autoFocus
+                          value={categoryName}
+                          onChange={(event) => setCategoryName(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") void createCategory();
+                            if (event.key === "Escape") {
+                              setCategoryComposerOpen(false);
+                              setCategoryName("");
+                            }
                           }}
-                          className={`${menuField} w-[7.25rem]`}
+                          placeholder="Nome da categoria"
+                          className={`${menuField} min-w-[12rem] flex-1 sm:w-56`}
                         />
-                      </label>
-                    </div>
-                    <div className="ml-auto flex items-center gap-1">
-                      <Switch checked={!category.soldOut} label={category.soldOut ? "Esgotada" : "Disponível"} onClick={() => void toggleCategoryStock(category)} />
-                      <IconAction label="Subir categoria" disabled={categoryIndex === 0 || saving} onClick={() => void moveCategory(categoryIndex, -1)}>
-                        <ArrowUp className="size-3.5" />
-                      </IconAction>
-                      <IconAction label="Descer categoria" disabled={categoryIndex === visibleCategories(menu.categories).length - 1 || saving} onClick={() => void moveCategory(categoryIndex, 1)}>
-                        <ArrowDown className="size-3.5" />
-                      </IconAction>
-                      <IconAction label="Ocultar categoria" disabled={saving} onClick={() => void hideCategory(category)}>
-                        <EyeOff className="size-3.5" />
-                      </IconAction>
-                    </div>
+                        <button
+                          type="button"
+                          className="dashboard-btn-forest text-sm"
+                          disabled={saving || categoryName.trim().length < 2}
+                          onClick={() => void createCategory()}
+                        >
+                          Criar
+                        </button>
+                        <button
+                          type="button"
+                          className="dashboard-btn-secondary text-sm"
+                          onClick={() => {
+                            setCategoryComposerOpen(false);
+                            setCategoryName("");
+                          }}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--forest)] bg-white px-3 py-2 text-sm font-semibold text-[var(--ink)] transition hover:bg-[var(--cream)]"
+                        onClick={() => setCategoryComposerOpen(true)}
+                      >
+                        <Plus className="size-4" aria-hidden />
+                        Nova categoria
+                      </button>
+                    )}
                   </div>
-                  <div className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-[#0c1422]">
-                    {category.items.map((item, itemIndex) => (
-                      <article key={item.id} className="flex gap-3 px-3 py-3">
-                        <DishThumb item={item} />
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <div className="flex items-start justify-between gap-3">
-                            <h3 className="text-sm font-semibold leading-snug">{item.name}</h3>
-                            <span className="shrink-0 text-sm font-semibold text-emerald-300">{money(item.price)}</span>
-                          </div>
-                          {item.description ? <p className="mt-1 line-clamp-2 text-sm leading-snug text-slate-400">{item.description}</p> : null}
-                          {item.isVegan || item.isGlutenFree || item.soldOut ? (
-                            <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
-                              {item.isVegan ? <span className="rounded-full bg-white/5 px-2 py-0.5 text-slate-300">Vegetariano</span> : null}
-                              {item.isGlutenFree ? <span className="rounded-full bg-white/5 px-2 py-0.5 text-slate-300">Sem glúten</span> : null}
-                              {item.soldOut ? <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-200">Esgotado</span> : null}
-                            </div>
-                          ) : null}
-                          <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                            <Switch checked={!item.soldOut} label="Em stock" onClick={() => void toggleSoldOut(item)} />
-                            <div className="flex gap-1">
-                              <IconAction
-                                label="Editar"
-                                onClick={() =>
-                                  setDraft({
-                                    mode: "edit",
-                                    itemId: item.id,
-                                    categoryId: category.id,
-                                    name: item.name,
-                                    description: item.description ?? "",
-                                    price: String(item.price),
-                                    imageUrl: item.imageUrl ?? "",
-                                    isVegan: item.isVegan,
-                                    isGlutenFree: item.isGlutenFree,
-                                    stockCount: item.stockCount == null ? "" : String(item.stockCount),
-                                    pairId: item.suggestions?.find((entry) => entry.kind === "PAIR")?.suggestedItemId ?? "",
-                                    extraId: item.suggestions?.find((entry) => entry.kind === "EXTRA")?.suggestedItemId ?? "",
-                                  })
-                                }
-                              >
-                                <Pencil className="size-3.5" />
-                              </IconAction>
-                              <IconAction label="Subir" disabled={itemIndex === 0 || saving} onClick={() => void moveItem(category, itemIndex, -1)}>
-                                <ArrowUp className="size-3.5" />
-                              </IconAction>
-                              <IconAction label="Descer" disabled={itemIndex === category.items.length - 1 || saving} onClick={() => void moveItem(category, itemIndex, 1)}>
-                                <ArrowDown className="size-3.5" />
-                              </IconAction>
-                              <IconAction label="Ocultar" disabled={saving} onClick={() => void hideItem(item)}>
-                                <EyeOff className="size-3.5" />
-                              </IconAction>
-                            </div>
-                          </div>
-                        </div>
-                      </article>
+                </div>
+              </div>
+
+              {menuIsEmpty ? (
+                <div className="dashboard-menu-empty flex flex-col items-center justify-center gap-4 rounded-2xl px-6 py-14 text-center">
+                  <div className="grid size-14 place-items-center rounded-2xl border border-[var(--dash-card-border)] bg-white text-[var(--ink)]">
+                    <UtensilsCrossed className="size-6" aria-hidden />
+                  </div>
+                  <div className="max-w-md space-y-2">
+                    <h2 className="display text-2xl text-[var(--ink)]">A tua ementa ainda está vazia</h2>
+                    <p className="text-sm leading-relaxed text-[var(--ink-soft)]">
+                      Começa por criar a primeira categoria — podes usar um dos atalhos em baixo ou o botão Nova categoria.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {MENU_QUICK_CATEGORIES.map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        className="dashboard-pill"
+                        disabled={saving}
+                        onClick={() => void createCategory(name)}
+                      >
+                        + {name}
+                      </button>
                     ))}
                   </div>
                 </div>
-              ))}
+              ) : null}
+
+              {!menuIsEmpty
+                ? filteredMenuCategories.map((category) => {
+                    const categoryIndex = visibleMenuCategories.findIndex((entry) => entry.id === category.id);
+                    const fullCategory = visibleMenuCategories[categoryIndex] ?? category;
+                    const dishCount = category.items.length;
+                    const hasWindow = Boolean(fullCategory.availableFrom && fullCategory.availableUntil);
+                    const scheduleOpen = scheduleCategoryId === fullCategory.id;
+                    const renaming = editingCategoryId === fullCategory.id;
+
+                    return (
+                      <section
+                        key={category.id}
+                        className="dashboard-card overflow-hidden rounded-2xl shadow-sm"
+                      >
+                        <header className="flex flex-col gap-3 border-b border-[var(--dash-card-border)] bg-[#faf7f2] px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+                          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                            {renaming ? (
+                              <input
+                                autoFocus
+                                defaultValue={fullCategory.name}
+                                aria-label={`Nome de ${fullCategory.name}`}
+                                className={`${menuField} max-w-xs min-w-[10rem]`}
+                                onBlur={(event) => {
+                                  void renameCategory(fullCategory, event.target.value);
+                                  setEditingCategoryId(null);
+                                }}
+                                onKeyDown={(event) => {
+                                  if (event.key === "Enter") {
+                                    event.currentTarget.blur();
+                                  }
+                                  if (event.key === "Escape") setEditingCategoryId(null);
+                                }}
+                              />
+                            ) : (
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <h2 className="display truncate text-xl text-[var(--ink)]">{fullCategory.name}</h2>
+                                <button
+                                  type="button"
+                                  className="grid size-7 place-items-center rounded-lg text-[var(--ink-soft)] transition hover:bg-white hover:text-[var(--ink)]"
+                                  aria-label={`Editar nome de ${fullCategory.name}`}
+                                  title="Editar nome"
+                                  onClick={() => setEditingCategoryId(fullCategory.id)}
+                                >
+                                  <Pencil className="size-3.5" />
+                                </button>
+                              </div>
+                            )}
+                            <span className="rounded-full border border-[var(--dash-card-border)] bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--ink-soft)]">
+                              {dishCount} {dishCount === 1 ? "prato" : "pratos"}
+                            </span>
+
+                            <div data-category-window className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--dash-card-border)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink-soft)] transition hover:bg-[var(--cream)] hover:text-[var(--ink)]"
+                                onClick={() =>
+                                  setScheduleCategoryId((current) => (current === fullCategory.id ? null : fullCategory.id))
+                                }
+                              >
+                                <Clock className="size-3.5" aria-hidden />
+                                {hasWindow
+                                  ? `${fullCategory.availableFrom} – ${fullCategory.availableUntil}`
+                                  : "Sempre disponível"}
+                              </button>
+                              {scheduleOpen ? (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <label className="flex items-center gap-1.5 text-[11px] text-[var(--ink-soft)]">
+                                    Início
+                                    <input
+                                      type="time"
+                                      aria-label={`Início de ${fullCategory.name}`}
+                                      defaultValue={fullCategory.availableFrom ?? ""}
+                                      key={`${fullCategory.id}-from-${fullCategory.availableFrom ?? ""}`}
+                                      onBlur={(event) => {
+                                        const root = event.currentTarget.closest("[data-category-window]");
+                                        const until =
+                                          (root?.querySelector("input[data-window='until']") as HTMLInputElement | null)?.value ??
+                                          "";
+                                        void saveCategoryWindow(fullCategory, event.target.value, until);
+                                      }}
+                                      className={`${menuField} w-[7.25rem]`}
+                                    />
+                                  </label>
+                                  <label className="flex items-center gap-1.5 text-[11px] text-[var(--ink-soft)]">
+                                    Fim
+                                    <input
+                                      type="time"
+                                      data-window="until"
+                                      aria-label={`Fim de ${fullCategory.name}`}
+                                      defaultValue={fullCategory.availableUntil ?? ""}
+                                      key={`${fullCategory.id}-until-${fullCategory.availableUntil ?? ""}`}
+                                      onBlur={(event) => {
+                                        const root = event.currentTarget.closest("[data-category-window]");
+                                        const from =
+                                          (
+                                            root?.querySelector(
+                                              "input[type='time']:not([data-window='until'])",
+                                            ) as HTMLInputElement | null
+                                          )?.value ?? "";
+                                        void saveCategoryWindow(fullCategory, from, event.target.value);
+                                      }}
+                                      className={`${menuField} w-[7.25rem]`}
+                                    />
+                                  </label>
+                                  {hasWindow ? (
+                                    <button
+                                      type="button"
+                                      className="text-[11px] font-medium text-[var(--ink-soft)] underline-offset-2 hover:underline"
+                                      onClick={() => void saveCategoryWindow(fullCategory, "", "")}
+                                    >
+                                      Limpar
+                                    </button>
+                                  ) : null}
+                                </div>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1 sm:justify-end">
+                            <IconAction
+                              label="Subir categoria"
+                              disabled={categoryIndex === 0 || saving}
+                              onClick={() => void moveCategory(categoryIndex, -1)}
+                              tone="light"
+                            >
+                              <ArrowUp className="size-3.5" />
+                            </IconAction>
+                            <IconAction
+                              label="Descer categoria"
+                              disabled={categoryIndex === visibleMenuCategories.length - 1 || saving}
+                              onClick={() => void moveCategory(categoryIndex, 1)}
+                              tone="light"
+                            >
+                              <ArrowDown className="size-3.5" />
+                            </IconAction>
+                            <RowMenu variant="dashboard">
+                              <MenuAction
+                                variant="dashboard"
+                                tone="slate"
+                                onClick={() => setEditingCategoryId(fullCategory.id)}
+                              >
+                                Editar nome
+                              </MenuAction>
+                              <MenuDivider variant="dashboard" />
+                              <MenuAction
+                                variant="dashboard"
+                                tone="rose"
+                                disabled={saving}
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      `Ocultar a categoria “${fullCategory.name}” do menu público? Podes repô-la mais tarde.`,
+                                    )
+                                  ) {
+                                    void hideCategory(fullCategory);
+                                  }
+                                }}
+                              >
+                                Ocultar categoria
+                              </MenuAction>
+                            </RowMenu>
+                          </div>
+                        </header>
+
+                        <div className="divide-y divide-[rgba(16,36,28,0.08)] bg-white">
+                          {category.items.length === 0 ? (
+                            <div className="flex flex-col items-start gap-2 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
+                              <p className="text-sm text-[var(--ink-soft)]">Sem pratos nesta categoria.</p>
+                              <button
+                                type="button"
+                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--forest)] hover:underline"
+                                onClick={() => setDraft(emptyDraft(fullCategory.id))}
+                              >
+                                <Plus className="size-4" aria-hidden />
+                                Adicionar prato a {fullCategory.name}
+                              </button>
+                            </div>
+                          ) : (
+                            category.items.map((item) => {
+                              const itemIndex = fullCategory.items.findIndex((entry) => entry.id === item.id);
+                              const hasSuggestion = (item.suggestions?.length ?? 0) > 0;
+                              return (
+                                <article
+                                  key={item.id}
+                                  className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-4"
+                                >
+                                  <DishThumb item={item} light size="sm" />
+                                  <div className="min-w-0 flex-1">
+                                    <h3 className="text-sm font-semibold leading-snug text-[var(--ink)]">{item.name}</h3>
+                                    {item.description ? (
+                                      <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-[var(--ink-soft)]">
+                                        {item.description}
+                                      </p>
+                                    ) : null}
+                                    {item.isVegan ||
+                                    item.isGlutenFree ||
+                                    item.soldOut ||
+                                    item.stockCount != null ||
+                                    hasSuggestion ? (
+                                      <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
+                                        {item.isVegan ? (
+                                          <span className="rounded-full bg-[var(--cream)] px-2 py-0.5 text-[var(--ink-soft)]">
+                                            🌱 Vegetariano
+                                          </span>
+                                        ) : null}
+                                        {item.isGlutenFree ? (
+                                          <span className="rounded-full bg-[var(--cream)] px-2 py-0.5 text-[var(--ink-soft)]">
+                                            Sem glúten
+                                          </span>
+                                        ) : null}
+                                        {item.stockCount != null ? (
+                                          <span className="rounded-full bg-[var(--cream)] px-2 py-0.5 text-[var(--ink-soft)]">
+                                            Stock: {item.stockCount} un.
+                                          </span>
+                                        ) : null}
+                                        {hasSuggestion ? (
+                                          <span className="rounded-full bg-[var(--cream)] px-2 py-0.5 text-[var(--ink-soft)]">
+                                            Sugestão associada
+                                          </span>
+                                        ) : null}
+                                        {item.soldOut ? (
+                                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">Esgotado</span>
+                                        ) : null}
+                                      </div>
+                                    ) : null}
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
+                                    <span className="text-sm font-semibold tabular-nums text-[var(--forest)]">
+                                      {money(item.price)}
+                                    </span>
+                                    <Switch
+                                      checked={!item.soldOut}
+                                      label={item.soldOut ? "Esgotado" : "Em stock"}
+                                      onClick={() => void toggleSoldOut(item)}
+                                      tone="light"
+                                    />
+                                    <IconAction
+                                      label="Editar"
+                                      tone="light"
+                                      onClick={() =>
+                                        setDraft({
+                                          mode: "edit",
+                                          itemId: item.id,
+                                          categoryId: fullCategory.id,
+                                          name: item.name,
+                                          description: item.description ?? "",
+                                          price: String(item.price),
+                                          imageUrl: item.imageUrl ?? "",
+                                          isVegan: item.isVegan,
+                                          isGlutenFree: item.isGlutenFree,
+                                          stockCount: item.stockCount == null ? "" : String(item.stockCount),
+                                          pairId:
+                                            item.suggestions?.find((entry) => entry.kind === "PAIR")?.suggestedItemId ?? "",
+                                          extraId:
+                                            item.suggestions?.find((entry) => entry.kind === "EXTRA")?.suggestedItemId ?? "",
+                                        })
+                                      }
+                                    >
+                                      <Pencil className="size-3.5" />
+                                    </IconAction>
+                                    <IconAction
+                                      label="Subir"
+                                      disabled={itemIndex <= 0 || saving}
+                                      onClick={() => void moveItem(fullCategory, itemIndex, -1)}
+                                      tone="light"
+                                    >
+                                      <ArrowUp className="size-3.5" />
+                                    </IconAction>
+                                    <IconAction
+                                      label="Descer"
+                                      disabled={itemIndex < 0 || itemIndex === fullCategory.items.length - 1 || saving}
+                                      onClick={() => void moveItem(fullCategory, itemIndex, 1)}
+                                      tone="light"
+                                    >
+                                      <ArrowDown className="size-3.5" />
+                                    </IconAction>
+                                    <IconAction
+                                      label="Ocultar prato"
+                                      disabled={saving}
+                                      tone="light"
+                                      onClick={() => {
+                                        if (
+                                          window.confirm(
+                                            `Ocultar “${item.name}” do menu público? Podes repô-lo mais tarde.`,
+                                          )
+                                        ) {
+                                          void hideItem(item);
+                                        }
+                                      }}
+                                    >
+                                      <Trash2 className="size-3.5" />
+                                    </IconAction>
+                                  </div>
+                                </article>
+                              );
+                            })
+                          )}
+                        </div>
+                      </section>
+                    );
+                  })
+                : null}
+
+              {!menuIsEmpty && filteredMenuCategories.length === 0 ? (
+                <p className="px-1 py-6 text-sm text-[var(--ink-soft)]">Nenhum prato corresponde à pesquisa ou aos filtros.</p>
+              ) : null}
+
               {hiddenEntries(menu.categories).length > 0 ? (
-                <div className="space-y-2 rounded-3xl border border-white/10 bg-[#0c1422] p-4">
-                  <h2 className="text-sm uppercase tracking-wide text-slate-400">Ocultos no menu público</h2>
+                <div className="dashboard-card space-y-2 rounded-2xl p-4">
+                  <h2 className="text-sm uppercase tracking-wide text-[var(--ink-soft)]">Ocultos no menu público</h2>
                   {hiddenEntries(menu.categories).map((entry) => (
-                    <div key={entry.kind === "category" ? entry.category.id : entry.item.id} className="flex items-center justify-between gap-2 text-sm">
-                      <span>{entry.kind === "category" ? entry.category.name : `${entry.item.name} · ${entry.categoryName}`}</span>
-                      <Button variant="ghost" disabled={saving} onClick={() => void restoreHidden(entry)}>
+                    <div
+                      key={entry.kind === "category" ? entry.category.id : entry.item.id}
+                      className="flex items-center justify-between gap-2 text-sm"
+                    >
+                      <span>
+                        {entry.kind === "category" ? entry.category.name : `${entry.item.name} · ${entry.categoryName}`}
+                      </span>
+                      <button
+                        type="button"
+                        className="dashboard-btn-secondary px-3 py-1 text-xs"
+                        disabled={saving}
+                        onClick={() => void restoreHidden(entry)}
+                      >
                         Repor
-                      </Button>
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -795,6 +1194,7 @@ export function AdminPanel() {
               onTableCount={setTableCount}
               onCreateTables={() => void createTables()}
               onToggleTable={(table) => void toggleTable(table)}
+              onSetTablesActive={(targetTables, active) => void setTablesActive(targetTables, active)}
               onPreview={(table) => {
                 setQrUrl(null);
                 setQrTable(table);
@@ -809,8 +1209,11 @@ export function AdminPanel() {
           {section === "orders" ? (
             <OrdersBoard
               live={ordersLive}
-              filter={orderFilter}
-              onFilter={setOrderFilter}
+              view={orderView}
+              onView={setOrderView}
+              statusFilter={orderStatusFilter}
+              onStatusFilter={setOrderStatusFilter}
+              statusCounts={orderStatusCounts}
               orders={listedOrders}
               loading={listedQuery.isPending}
               onOpen={(id) => void openOrder(id)}
@@ -819,7 +1222,7 @@ export function AdminPanel() {
 
           {section === "analytics" ? (
             <div className="space-y-5">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {(
                   [
                     ["today", "Hoje"],
@@ -831,7 +1234,7 @@ export function AdminPanel() {
                     key={id}
                     type="button"
                     onClick={() => setSalesRange(id)}
-                    className={`rounded-full px-3 py-1 text-xs ${salesRange === id ? "bg-emerald-500 text-slate-950" : "bg-white/5 text-slate-300"}`}
+                    className={`dashboard-pill ${salesRange === id ? "!border-[var(--forest)] !bg-[var(--forest)] !text-[var(--cream)]" : ""}`}
                   >
                     {label}
                   </button>
@@ -839,6 +1242,7 @@ export function AdminPanel() {
               </div>
               <section className="grid gap-3 sm:grid-cols-3">
                 <KpiCard
+                  emphasis
                   label={salesRange === "today" ? "Vendas do dia" : salesRange === "week" ? "Vendas em 7 dias" : "Vendas do mês"}
                   value={money(salesQuery.data?.sales ?? 0)}
                   trend={{
@@ -847,27 +1251,26 @@ export function AdminPanel() {
                   }}
                 />
                 <KpiCard
+                  emphasis
                   label="Ticket médio"
                   value={money(salesQuery.data?.averageTicket ?? 0)}
                   trend={{ label: "No período", tone: "flat" }}
                 />
                 <KpiCard
+                  emphasis
                   label="Em curso"
                   value={String(salesQuery.data?.inProgress ?? 0)}
                   trend={{ label: `${salesQuery.data?.delivered ?? 0} entregues`, tone: "flat" }}
                 />
               </section>
-              <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <section className="dashboard-card flex flex-wrap rounded-xl px-2 py-1">
                 {(["PENDING", "PREPARING", "READY", "DELIVERED"] as const).map((status) => (
-                  <article key={status} className="rounded-2xl border border-white/10 bg-[#101826] p-4">
-                    <p className="text-xs uppercase tracking-wide text-slate-400">{STATUS_LABEL[status]}</p>
-                    <p className="mt-2 text-2xl font-semibold">{salesQuery.data?.byStatus[status] ?? 0}</p>
-                  </article>
+                  <KpiStripItem key={status} label={STATUS_LABEL[status]} value={salesQuery.data?.byStatus[status] ?? 0} />
                 ))}
               </section>
               {salesRange !== "today" && (salesQuery.data?.days.length ?? 0) > 0 ? (
                 <section>
-                  <h2 className="mb-3 text-sm font-semibold text-slate-200">Por dia</h2>
+                  <h2 className="mb-3 text-sm font-semibold text-[var(--ink)]">Por dia</h2>
                   <DataTable
                     columns={[
                       { key: "dia", header: "Dia" },
@@ -885,7 +1288,7 @@ export function AdminPanel() {
                 </section>
               ) : null}
               <section>
-                <h2 className="mb-3 text-sm font-semibold text-slate-200">Pratos mais vendidos</h2>
+                <h2 className="mb-3 text-sm font-semibold text-[var(--ink)]">Pratos mais vendidos</h2>
                 <DataTable
                   columns={[
                     { key: "prato", header: "Prato" },
@@ -913,111 +1316,176 @@ export function AdminPanel() {
     </DashboardShell>
 
       <Sheet open={draft !== null} onOpenChange={(open) => { if (!open) setDraft(null); }}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+        <SheetContent
+          side="right"
+          className="dashboard-drawer !bg-[#faf7f2] !text-[#122b22] flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] p-0 shadow-2xl sm:!max-w-xl"
+        >
           {draft ? (
-            <div className="flex h-full flex-col">
-              <SheetHeader>
-                <SheetTitle>{draft.mode === "create" ? "Novo prato" : "Editar prato"}</SheetTitle>
-                <SheetDescription>Nome, preço, alergénios, stock e sugestões no menu.</SheetDescription>
+            <>
+              <SheetHeader className="shrink-0 border-b border-[rgba(31,61,50,0.12)] bg-white px-6 py-5 text-left">
+                <SheetTitle className="!text-xl !font-semibold !tracking-tight !text-[#122b22]">
+                  {draft.mode === "create" ? "Novo prato" : "Editar prato"}
+                </SheetTitle>
+                <SheetDescription className="!text-[#3d5246]">
+                  Nome, preço, alergénios, stock e sugestões no menu.
+                </SheetDescription>
               </SheetHeader>
-              <div className="flex flex-1 flex-col gap-3 px-4">
-                <Field label="Categoria">
-                  <select
-                    className={controlClass}
-                    value={draft.categoryId}
-                    onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}
-                  >
-                    {visibleCategories(menu?.categories ?? []).map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Nome">
-                  <input className={controlClass} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-                </Field>
-                <Field label="Descrição">
-                  <input
-                    className={controlClass}
-                    value={draft.description}
-                    onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                  />
-                </Field>
-                <Field label="Preço">
-                  <input
-                    className={controlClass}
-                    inputMode="decimal"
-                    value={draft.price}
-                    onChange={(event) => setDraft({ ...draft, price: event.target.value })}
-                  />
-                </Field>
-                <ImageField label="Foto" kind="dish" value={draft.imageUrl} onChange={(imageUrl) => setDraft({ ...draft, imageUrl })} />
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={draft.isVegan} onChange={(event) => setDraft({ ...draft, isVegan: event.target.checked })} />
-                  Vegetariano
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={draft.isGlutenFree}
-                    onChange={(event) => setDraft({ ...draft, isGlutenFree: event.target.checked })}
-                  />
-                  Sem glúten
-                </label>
-                <Field label="Unidades em stock">
-                  <input
-                    className={controlClass}
-                    inputMode="numeric"
-                    value={draft.stockCount}
-                    placeholder="Vazio = sem controlo"
-                    onChange={(event) => setDraft({ ...draft, stockCount: event.target.value.replace(/[^\d]/g, "") })}
-                  />
-                </Field>
-                <Field label="Combina com">
-                  <select className={controlClass} value={draft.pairId} onChange={(event) => setDraft({ ...draft, pairId: event.target.value })}>
-                    <option value="">Nenhum</option>
-                    {visibleCategories(menu?.categories ?? []).flatMap((category) =>
-                      category.items
-                        .filter((item) => item.id !== draft.itemId)
-                        .map((item) => (
-                          <option key={`pair-${item.id}`} value={item.id}>
-                            {item.name}
+
+              <div className="min-h-0 flex-1 overflow-y-auto bg-[#faf7f2] px-6 py-5">
+                <div className="flex flex-col gap-4">
+                  <DashField label="Nome do prato">
+                    <input
+                      className={dashControl}
+                      value={draft.name}
+                      onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                    />
+                  </DashField>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <DashField label="Categoria">
+                      <select
+                        className={dashControl}
+                        value={draft.categoryId}
+                        onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}
+                      >
+                        {visibleCategories(menu?.categories ?? []).map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {category.name}
                           </option>
-                        )),
-                    )}
-                  </select>
-                </Field>
-                <Field label="Extra">
-                  <select className={controlClass} value={draft.extraId} onChange={(event) => setDraft({ ...draft, extraId: event.target.value })}>
-                    <option value="">Nenhum</option>
-                    {visibleCategories(menu?.categories ?? []).flatMap((category) =>
-                      category.items
-                        .filter((item) => item.id !== draft.itemId)
-                        .map((item) => (
-                          <option key={`extra-${item.id}`} value={item.id}>
-                            {item.name} · {money(item.price)}
-                          </option>
-                        )),
-                    )}
-                  </select>
-                </Field>
+                        ))}
+                      </select>
+                    </DashField>
+                    <DashField label="Preço (€)">
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-[#3d5246]">
+                          €
+                        </span>
+                        <input
+                          className={`${dashControl} pl-8`}
+                          inputMode="decimal"
+                          placeholder="0,00"
+                          value={draft.price}
+                          onChange={(event) => setDraft({ ...draft, price: event.target.value })}
+                        />
+                      </div>
+                    </DashField>
+                  </div>
+
+                  <DashField label="Descrição">
+                    <textarea
+                      className={dashTextarea}
+                      rows={2}
+                      placeholder="Ingredientes principais, confeção ou notas para o cliente..."
+                      value={draft.description}
+                      onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+                    />
+                  </DashField>
+
+                  <ImageField
+                    variant="dashboard"
+                    label="Fotografia"
+                    kind="dish"
+                    value={draft.imageUrl}
+                    onChange={(imageUrl) => setDraft({ ...draft, imageUrl })}
+                  />
+
+                  <p className="text-sm font-medium text-[#122b22]">Restrições alimentares</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <DietChip
+                      active={draft.isVegan}
+                      onClick={() => setDraft({ ...draft, isVegan: !draft.isVegan })}
+                    >
+                      Vegetariano
+                    </DietChip>
+                    <DietChip
+                      active={draft.isGlutenFree}
+                      onClick={() => setDraft({ ...draft, isGlutenFree: !draft.isGlutenFree })}
+                    >
+                      Sem glúten
+                    </DietChip>
+                  </div>
+
+                  <div>
+                    <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#3d5246]">
+                      Stock e sugestões na ementa
+                    </h3>
+                    <div className="mt-3 flex flex-col gap-4">
+                      <DashField label="Unidades em stock">
+                        <input
+                          className={dashControl}
+                          inputMode="numeric"
+                          value={draft.stockCount}
+                          placeholder="Ilimitado"
+                          onChange={(event) => setDraft({ ...draft, stockCount: event.target.value.replace(/[^\d]/g, "") })}
+                        />
+                      </DashField>
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <DashField label="Combina com">
+                          <select
+                            className={dashControl}
+                            value={draft.pairId}
+                            onChange={(event) => setDraft({ ...draft, pairId: event.target.value })}
+                          >
+                            <option value="">Nenhum</option>
+                            {visibleCategories(menu?.categories ?? []).flatMap((category) =>
+                              category.items
+                                .filter((item) => item.id !== draft.itemId)
+                                .map((item) => (
+                                  <option key={`pair-${item.id}`} value={item.id}>
+                                    {item.name}
+                                  </option>
+                                )),
+                            )}
+                          </select>
+                        </DashField>
+                        <DashField label="Extra">
+                          <select
+                            className={dashControl}
+                            value={draft.extraId}
+                            onChange={(event) => setDraft({ ...draft, extraId: event.target.value })}
+                          >
+                            <option value="">Nenhum</option>
+                            {visibleCategories(menu?.categories ?? []).flatMap((category) =>
+                              category.items
+                                .filter((item) => item.id !== draft.itemId)
+                                .map((item) => (
+                                  <option key={`extra-${item.id}`} value={item.id}>
+                                    {item.name} · {money(item.price)}
+                                  </option>
+                                )),
+                            )}
+                          </select>
+                        </DashField>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <SheetFooter>
-                <UiButton type="button" variant="outline" onClick={() => setDraft(null)}>
+
+              <SheetFooter className="sticky bottom-0 mt-0 flex shrink-0 flex-row justify-end gap-3 border-t border-[rgba(31,61,50,0.12)] bg-white px-6 py-4">
+                <button
+                  type="button"
+                  className="inline-flex min-w-[6.5rem] items-center justify-center rounded-xl border border-[rgba(31,61,50,0.18)] bg-white px-4 py-2.5 text-sm font-semibold text-[#122b22] transition hover:bg-[#f5f0e6]"
+                  onClick={() => setDraft(null)}
+                >
                   Cancelar
-                </UiButton>
-                <UiButton type="button" disabled={saving} onClick={() => void saveDraft()}>
-                  <SubmitLabel loading={saving} idle="Guardar" busy="A gravar…" />
-                </UiButton>
+                </button>
+                <button
+                  type="button"
+                  className="inline-flex min-w-[8.5rem] items-center justify-center rounded-xl bg-[#1f3d32] px-4 py-2.5 text-sm font-semibold text-[#faf7f2] transition hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45"
+                  disabled={saving}
+                  onClick={() => void saveDraft()}
+                >
+                  <SubmitLabel loading={saving} idle="Guardar prato" busy="A gravar…" />
+                </button>
               </SheetFooter>
-            </div>
+            </>
           ) : null}
         </SheetContent>
       </Sheet>
 
       <Dialog open={selectedOrder !== null} onOpenChange={(open) => { if (!open) setSelectedOrder(null); }}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="dashboard-surface border-[var(--dash-card-border)] bg-white text-[var(--ink)] ring-[var(--dash-card-border)] sm:max-w-md">
           {selectedOrder ? (
             <>
               <DialogHeader>
@@ -1026,24 +1494,29 @@ export function AdminPanel() {
                   {STATUS_LABEL[selectedOrder.status]} · {money(selectedOrder.totalAmount)}
                 </DialogDescription>
               </DialogHeader>
-              <ul className="space-y-1 text-sm">
+              <ul className="space-y-1 text-sm text-[var(--ink)]">
                 {selectedOrder.items.map((item, index) => (
                   <li key={`${selectedOrder.id}-${index}`}>
                     {item.quantity}× {item.name}
-                    {item.notes ? <span className="text-slate-400"> — {item.notes}</span> : null}
+                    {item.notes ? <span className="text-[var(--ink-soft)]"> — {item.notes}</span> : null}
                   </li>
                 ))}
               </ul>
-              {selectedOrder.notes ? <p className="text-sm italic text-slate-400">{selectedOrder.notes}</p> : null}
+              {selectedOrder.notes ? <p className="text-sm italic text-[var(--ink-soft)]">{selectedOrder.notes}</p> : null}
               {NEXT_STATUS[selectedOrder.status] ? (
                 <DialogFooter>
-                  <UiButton type="button" disabled={saving} onClick={() => void advanceOrder(selectedOrder)}>
+                  <button
+                    type="button"
+                    className="dashboard-btn-forest text-sm"
+                    disabled={saving}
+                    onClick={() => void advanceOrder(selectedOrder)}
+                  >
                     <SubmitLabel
                       loading={saving}
                       idle={`Avançar para ${STATUS_LABEL[NEXT_STATUS[selectedOrder.status] ?? "DELIVERED"]}`}
                       busy="A atualizar…"
                     />
-                  </UiButton>
+                  </button>
                 </DialogFooter>
               ) : null}
             </>
@@ -1057,7 +1530,7 @@ export function AdminPanel() {
           if (!open) setQrTable(null);
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="dashboard-surface border-[var(--dash-card-border)] bg-white text-[var(--ink)] ring-[var(--dash-card-border)] sm:max-w-md">
           {qrTable && restaurant ? (
             <>
               <DialogHeader>
@@ -1066,6 +1539,7 @@ export function AdminPanel() {
               </DialogHeader>
               <QrCard
                 table={qrTable}
+                restaurantName={restaurant.name}
                 slug={restaurant.slug}
                 fgColor={restaurant.primaryColor}
                 accentColor={restaurant.accentColor}
@@ -1106,53 +1580,100 @@ function orderTone(status: KitchenOrder["status"]): "amber" | "sky" | "emerald" 
 
 function OrdersBoard({
   live,
-  filter,
-  onFilter,
+  view,
+  onView,
+  statusFilter,
+  onStatusFilter,
+  statusCounts,
   orders,
   loading,
   onOpen,
 }: {
   live: "connecting" | "live" | "offline";
-  filter: OrderFilter;
-  onFilter: (value: OrderFilter) => void;
+  view: "kanban" | "list";
+  onView: (value: "kanban" | "list") => void;
+  statusFilter: OrderFilter;
+  onStatusFilter: (value: OrderFilter) => void;
+  statusCounts: Record<OrderFilter, number>;
   orders: KitchenOrder[];
   loading: boolean;
   onOpen: (id: string) => void;
 }) {
   const now = useNow();
   const columns: KitchenOrder["status"][] = ["PENDING", "PREPARING", "READY", "DELIVERED"];
+  const liveLabel = live === "live" ? "Em direto" : live === "connecting" ? "A ligar…" : "Offline";
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="mr-auto flex items-center gap-2 text-xs text-slate-400">
-          <span className={`size-2 rounded-full ${live === "live" ? "bg-emerald-400" : "bg-amber-400"}`} />
-          {live === "live" ? "Em direto" : live === "connecting" ? "A ligar aos pedidos…" : "Sem ligação em direto"}
-        </p>
-        {(["ALL", ...columns] as const).map((status) => (
-          <FilterChip key={status} active={filter === status} onClick={() => onFilter(status)}>
-            {status === "ALL" ? "Kanban" : STATUS_LABEL[status]}
-          </FilterChip>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <span
+          className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+            live === "live"
+              ? "border-emerald-600/25 bg-emerald-50 text-emerald-900"
+              : "border-[var(--dash-card-border)] bg-white text-[var(--ink-soft)]"
+          }`}
+        >
+          <span
+            className={`size-2 rounded-full ${live === "live" ? "dashboard-live-dot bg-emerald-500" : live === "connecting" ? "bg-amber-400" : "bg-[var(--ink-soft)]/40"}`}
+          />
+          {liveLabel}
+        </span>
+        <div className="hidden h-6 w-px bg-[var(--dash-card-border)] sm:block" aria-hidden />
+        <div className="inline-flex rounded-lg border border-[var(--dash-card-border)] bg-white p-0.5">
+          {(
+            [
+              ["kanban", "Kanban"],
+              ["list", "Lista"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onView(id)}
+              className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
+                view === id ? "bg-[var(--forest)] text-[var(--cream)]" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {view === "list" ? (
+          <>
+            <div className="hidden h-6 w-px bg-[var(--dash-card-border)] md:block" aria-hidden />
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(["ALL", ...columns] as const).map((status) => (
+                <FilterChip
+                  key={status}
+                  active={statusFilter === status}
+                  count={statusCounts[status]}
+                  onClick={() => onStatusFilter(status)}
+                >
+                  {status === "ALL" ? "Todos" : STATUS_LABEL[status]}
+                </FilterChip>
+              ))}
+            </div>
+          </>
+        ) : null}
       </div>
 
       {loading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="h-40 animate-pulse rounded-xl border border-white/10 bg-[#0c121c]" />
+            <div key={index} className="dashboard-card h-40 animate-pulse rounded-xl" />
           ))}
         </div>
       ) : orders.length === 0 ? (
         <EmptyState icon={UtensilsCrossed} title="Ainda não há pedidos" description="Os pedidos de hoje aparecem aqui em tempo real." />
-      ) : filter === "ALL" ? (
+      ) : view === "kanban" ? (
         <div className="grid gap-3 xl:grid-cols-4">
           {columns.map((status) => {
             const columnOrders = orders.filter((order) => order.status === status);
             return (
-              <section key={status} className="min-h-48 rounded-xl border border-white/10 bg-[#0c121c] p-2">
+              <section key={status} className="dashboard-card min-h-48 rounded-xl p-2">
                 <div className="mb-2 flex items-center justify-between px-1">
                   <StatusBadge tone={orderTone(status)}>{STATUS_LABEL[status]}</StatusBadge>
-                  <span className="tabular-nums text-xs text-slate-500">{columnOrders.length}</span>
+                  <span className="tabular-nums text-xs text-[var(--ink-soft)]">{columnOrders.length}</span>
                 </div>
                 <div className="space-y-2">
                   {columnOrders.map((order) => (
@@ -1189,24 +1710,144 @@ function OrderCard({
     <button
       type="button"
       onClick={() => onOpen(order.id)}
-      className={`w-full rounded-xl border p-3 text-left transition hover:border-emerald-400/40 ${
-        urgent ? "border-amber-400/40 bg-amber-500/10" : "border-white/10 bg-[#070b14]"
+      className={`w-full rounded-xl border p-3 text-left transition hover:border-[var(--forest)]/35 ${
+        urgent ? "border-amber-400/50 bg-amber-50" : "border-[var(--dash-card-border)] bg-white"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold text-slate-100">Mesa {order.table.number}</p>
-          <p className="mt-0.5 text-[11px] text-slate-500">{order.items.length} itens</p>
+          <p className="text-sm font-semibold text-[var(--ink)]">Mesa {order.table.number}</p>
+          <p className="mt-0.5 text-[11px] text-[var(--ink-soft)]">{order.items.length} itens</p>
         </div>
         <StatusBadge tone={orderTone(order.status)}>{STATUS_LABEL[order.status]}</StatusBadge>
       </div>
       <div className="mt-3 flex items-end justify-between gap-2">
-        <p className={`text-xs font-medium tabular-nums ${urgent ? "text-amber-200" : "text-slate-400"}`}>{wait}</p>
-        <p className="text-sm font-semibold tabular-nums text-slate-100">{money(order.totalAmount)}</p>
+        <p className={`text-xs font-medium tabular-nums ${urgent ? "text-amber-800" : "text-[var(--ink-soft)]"}`}>{wait}</p>
+        <p className="text-sm font-semibold tabular-nums text-[var(--ink)]">{money(order.totalAmount)}</p>
       </div>
     </button>
   );
 }
+
+function extractHost(url: string) {
+  if (!url) return "";
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
+}
+
+function escapeHtml(text: string) {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function openQrPrintWindow({
+  title,
+  restaurantName,
+  publicPath,
+  items,
+}: {
+  title: string;
+  restaurantName: string;
+  publicPath: string;
+  items: Array<{ label: string; subtitle?: string; dataUrl: string }>;
+}) {
+  const popup = window.open("", "_blank", "noopener,noreferrer,width=780,height=900");
+  if (!popup) {
+    notifyError("Permite pop-ups para imprimir os QR.");
+    return;
+  }
+  const safeName = escapeHtml(restaurantName);
+  const safePath = escapeHtml(publicPath);
+  const single = items.length === 1;
+  const cardsHtml = items
+    .map(
+      (item) => `
+      <div class="card">
+        <p class="venue">${safeName}</p>
+        <img src="${item.dataUrl}" alt="${escapeHtml(item.label)}" />
+        <p class="label">${escapeHtml(item.label)}</p>
+        ${item.subtitle ? `<p class="sub">${escapeHtml(item.subtitle)}</p>` : `<p class="sub">${safePath}</p>`}
+      </div>`,
+    )
+    .join("");
+
+  popup.document.write(`<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="utf-8" />
+    <title>${escapeHtml(title)}</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 24px;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #122b22;
+        background: #ffffff;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: ${single ? "1fr" : "repeat(2, minmax(0, 1fr))"};
+        gap: 20px;
+        max-width: ${single ? "420px" : "760px"};
+        margin: 0 auto;
+      }
+      .card {
+        border: 1px solid #d9d4c7;
+        border-radius: 16px;
+        padding: 22px 18px;
+        text-align: center;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .venue {
+        margin: 0 0 12px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #3d5246;
+      }
+      img {
+        display: block;
+        width: ${single ? "280px" : "210px"};
+        height: ${single ? "280px" : "210px"};
+        margin: 0 auto;
+      }
+      .label {
+        margin: 14px 0 4px;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .sub {
+        margin: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: #5b6d63;
+      }
+      @media print {
+        body { padding: 10mm; }
+        .grid { gap: 12mm; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grid">${cardsHtml}</div>
+  </body>
+</html>`);
+  popup.document.close();
+  popup.focus();
+  popup.print();
+}
+
+const TABLE_QUICK_COUNTS = ["5", "10", "15", "20"] as const;
 
 function QrSection({
   restaurant,
@@ -1217,6 +1858,7 @@ function QrSection({
   onTableCount,
   onCreateTables,
   onToggleTable,
+  onSetTablesActive,
   onPreview,
 }: {
   restaurant: RestaurantProfile;
@@ -1227,161 +1869,483 @@ function QrSection({
   onTableCount: (value: string) => void;
   onCreateTables: () => void;
   onToggleTable: (table: DiningTable) => void;
+  onSetTablesActive: (targetTables: DiningTable[], active: boolean) => void;
   onPreview: (table: DiningTable) => void;
 }) {
+  const [venueQrUrl, setVenueQrUrl] = useState<string | null>(null);
+  const [tableFilter, setTableFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+  const tableQrUrlsRef = useRef<Record<string, string>>({});
+  const publicPath = `/m/${restaurant.slug}`;
+  const host = extractHost(venueUrl);
+
+  const activeTables = tables.filter((table) => table.active);
+  const inactiveTables = tables.filter((table) => !table.active);
+  const effectiveFilter =
+    (tableFilter === "INACTIVE" && inactiveTables.length === 0) ||
+    (tableFilter === "ACTIVE" && activeTables.length === 0)
+      ? "ALL"
+      : tableFilter;
+  const visibleTables =
+    effectiveFilter === "ACTIVE" ? activeTables : effectiveFilter === "INACTIVE" ? inactiveTables : tables;
+
+  function copyVenueLink() {
+    if (!venueUrl) return;
+    void navigator.clipboard.writeText(venueUrl).then(
+      () => notifySuccess("Link do restaurante copiado."),
+      () => notifyError("Não foi possível copiar o link."),
+    );
+  }
+
+  function downloadVenueQr() {
+    if (!venueQrUrl) {
+      notifyError("O QR ainda está a gerar.");
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = venueQrUrl;
+    link.download = `${restaurant.slug}-entrada.png`;
+    link.click();
+    notifySuccess("PNG descarregado.");
+  }
+
+  function printVenueQr() {
+    if (!venueQrUrl) {
+      notifyError("O QR ainda está a gerar.");
+      return;
+    }
+    openQrPrintWindow({
+      title: `QR Entrada — ${restaurant.name}`,
+      restaurantName: restaurant.name,
+      publicPath,
+      items: [{ label: "Ementa digital", subtitle: "Entrada / balcão", dataUrl: venueQrUrl }],
+    });
+  }
+
+  function printBatchTables() {
+    const targets = activeTables.length > 0 ? activeTables : tables;
+    const sorted = [...targets].sort((a, b) => a.number - b.number);
+    const items = sorted
+      .map((table) => {
+        const dataUrl = tableQrUrlsRef.current[table.id];
+        return dataUrl ? { label: `Mesa ${table.number}`, dataUrl } : null;
+      })
+      .filter((entry): entry is { label: string; dataUrl: string } => entry !== null);
+
+    if (items.length === 0) {
+      notifyError("Os QR ainda estão a gerar. Tenta novamente dentro de instantes.");
+      return;
+    }
+    openQrPrintWindow({
+      title: `QR das Mesas — ${restaurant.name}`,
+      restaurantName: restaurant.name,
+      publicPath,
+      items,
+    });
+  }
+
   return (
     <div className="space-y-4">
-      <article className="rounded-xl border border-white/10 bg-[#0c121c] p-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-100">QR do estabelecimento</p>
-            <p className="mt-1 break-all font-mono text-[11px] text-slate-500">{venueUrl}</p>
+      <article className="dashboard-card overflow-hidden rounded-2xl">
+        <div className="flex flex-col gap-5 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-[#1f3d32]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--forest)]">
+                Passo 1
+              </span>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--ink-soft)]">
+                Entrada / balcão
+              </p>
+            </div>
+
+            <div className="mt-2.5 flex items-center gap-3">
+              <EstablishmentLogo
+                name={restaurant.name}
+                logoUrl={restaurant.logoUrl}
+                size="lg"
+                rounded="xl"
+                primaryColor={restaurant.primaryColor}
+              />
+              <div className="min-w-0">
+                <h2 className="display text-2xl text-[var(--ink)]">QR do estabelecimento</h2>
+                <p className="mt-0.5 truncate text-sm text-[var(--ink-soft)]">
+                  Um código geral para colocar na entrada ou no balcão (sem mesa associada).
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--dash-card-border)] bg-[#faf7f2] px-3.5 py-2.5">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-soft)]">
+                  Link do restaurante
+                </p>
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="truncate font-mono text-sm font-semibold text-[var(--ink)]">{publicPath}</span>
+                  {host ? <span className="font-mono text-[11px] text-[var(--ink-soft)]/75">{host}</span> : null}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={copyVenueLink}
+                disabled={!venueUrl}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-soft)] transition hover:bg-black/5 hover:text-[var(--ink)] disabled:opacity-40"
+              >
+                <ClipboardCopy className="size-3.5" aria-hidden />
+                Copiar
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="dashboard-btn-forest text-sm"
+                onClick={downloadVenueQr}
+                disabled={!venueQrUrl}
+              >
+                <Download className="size-4" aria-hidden />
+                Descarregar PNG
+              </button>
+              <button
+                type="button"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-[var(--ink)] transition hover:bg-[#faf7f2] disabled:opacity-40"
+                onClick={printVenueQr}
+                disabled={!venueQrUrl}
+              >
+                <Printer className="size-4 text-[var(--ink-soft)]" aria-hidden />
+                Imprimir
+              </button>
+              <button
+                type="button"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-[var(--ink-soft)] transition hover:bg-[#faf7f2] hover:text-[var(--ink)] disabled:opacity-40"
+                onClick={() => window.open(venueUrl, "_blank", "noopener,noreferrer")}
+                disabled={!venueUrl}
+              >
+                <ExternalLink className="size-4" aria-hidden />
+                Abrir ementa
+              </button>
+            </div>
           </div>
+
           {venueUrl ? (
-            <QrImage
-              value={venueUrl}
-              caption={`QR de ${restaurant.name}`}
-              fgColor={restaurant.primaryColor}
-              accentColor={restaurant.accentColor}
-              logoUrl={restaurant.logoUrl}
-            />
+            <div className="mx-auto shrink-0 lg:mx-0">
+              <QrImage
+                value={venueUrl}
+                caption={`QR de ${restaurant.name}`}
+                fgColor={restaurant.primaryColor}
+                accentColor={restaurant.accentColor}
+                logoUrl={restaurant.logoUrl}
+                displaySize={184}
+                onReady={setVenueQrUrl}
+              />
+            </div>
           ) : null}
         </div>
       </article>
 
-      <div className="flex flex-wrap items-end gap-2">
-        <Field label="Quantas mesas">
-          <input
-            className={`${controlClass} h-8 w-28 rounded-lg py-1.5`}
-            inputMode="numeric"
-            value={tableCount}
-            onChange={(event) => onTableCount(event.target.value.replace(/\D/g, ""))}
-          />
-        </Field>
-        <UiButton variant="outline" disabled={saving} onClick={onCreateTables}>
-          <SubmitLabel loading={saving} idle="Criar mesas" busy="A criar…" />
-        </UiButton>
-      </div>
+      <article className="dashboard-card overflow-hidden rounded-2xl">
+        <div className="flex flex-col gap-3 border-b border-[var(--dash-card-border)] bg-[#faf7f2] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-[#1f3d32]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--forest)]">
+                Passo 2
+              </span>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--ink-soft)]">
+                Uma mesa = um QR
+              </p>
+            </div>
+            <h2 className="display mt-1.5 text-xl text-[var(--ink)]">
+              {tables.length === 0 ? "Preparar o salão" : "QR das mesas"}
+            </h2>
+            <p className="mt-0.5 max-w-xl text-sm text-[var(--ink-soft)]">
+              {tables.length === 0
+                ? "Cada mesa recebe o seu código. Quando o cliente pede, a cozinha vê o número certo."
+                : `${tables.length} ${tables.length === 1 ? "mesa configurada" : "mesas configuradas"} · ${activeTables.length} ${activeTables.length === 1 ? "ativa" : "ativas"}${inactiveTables.length > 0 ? ` · ${inactiveTables.length} ${inactiveTables.length === 1 ? "inativa" : "inativas"}` : ""}.`}
+            </p>
+          </div>
 
-      {tables.length === 0 ? (
-        <EmptyState icon={QrCode} title="Ainda não há mesas" description="Cria mesas para gerar um QR por cada uma." />
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {tables.map((table) => (
-            <TableQrTile
-              key={table.id}
-              table={table}
-              slug={restaurant.slug}
-              fgColor={restaurant.primaryColor}
-              accentColor={restaurant.accentColor}
-              logoUrl={restaurant.logoUrl}
-              onToggle={() => onToggleTable(table)}
-              onPreview={() => onPreview(table)}
-            />
-          ))}
+          {tables.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="dashboard-btn-forest text-sm"
+                onClick={printBatchTables}
+              >
+                <Printer className="size-4" aria-hidden />
+                {activeTables.length > 0 && inactiveTables.length > 0
+                  ? `Imprimir ativas (${activeTables.length})`
+                  : `Imprimir todas (${tables.length})`}
+              </button>
+            </div>
+          ) : null}
         </div>
-      )}
+
+        <div className="p-4 sm:p-5">
+          {tables.length === 0 ? (
+            <div className="flex flex-col gap-4 rounded-xl border border-dashed border-[var(--dash-card-border)] bg-[#faf7f2]/70 p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--dash-card-border)] bg-white text-[var(--forest)]">
+                  <QrCode className="size-5" aria-hidden />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[var(--ink)]">Começar pelas mesas do salão</p>
+                  <p className="mt-0.5 text-sm text-[var(--ink-soft)]">
+                    Escolhe quantas mesas tens para gerar os códigos da Mesa 1 em diante, prontos a imprimir.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {TABLE_QUICK_COUNTS.map((preset) => {
+                  const selected = tableCount === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => onTableCount(preset)}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                        selected
+                          ? "border-[#1f3d32] bg-[#1f3d32] text-[#faf7f2]"
+                          : "border-[var(--dash-card-border)] bg-white text-[var(--ink)] hover:bg-[#f5f0e6]"
+                      }`}
+                    >
+                      {preset} mesas
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <label className="block min-w-0 text-sm sm:w-36">
+                  <span className="mb-1.5 block text-xs font-medium text-[var(--ink-soft)]">Quantas mesas</span>
+                  <input
+                    className={`${menuField} w-full`}
+                    inputMode="numeric"
+                    value={tableCount}
+                    onChange={(event) => onTableCount(event.target.value.replace(/\D/g, ""))}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="dashboard-btn-forest h-10 w-full text-sm sm:w-auto"
+                  disabled={saving || !tableCount || Number(tableCount) < 1}
+                  onClick={onCreateTables}
+                >
+                  <SubmitLabel loading={saving} idle="Criar mesas e gerar QR" busy="A criar…" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-col gap-3 rounded-xl border border-[var(--dash-card-border)] bg-[#faf7f2]/70 px-3.5 py-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <FilterChip active={effectiveFilter === "ALL"} onClick={() => setTableFilter("ALL")}>
+                    Todas ({tables.length})
+                  </FilterChip>
+                  <FilterChip active={effectiveFilter === "ACTIVE"} onClick={() => setTableFilter("ACTIVE")}>
+                    Ativas ({activeTables.length})
+                  </FilterChip>
+                  {inactiveTables.length > 0 ? (
+                    <FilterChip active={effectiveFilter === "INACTIVE"} onClick={() => setTableFilter("INACTIVE")}>
+                      Inativas ({inactiveTables.length})
+                    </FilterChip>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {inactiveTables.length > 0 ? (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => onSetTablesActive(tables, true)}
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--forest)] transition hover:bg-[#1f3d32]/10 disabled:opacity-40"
+                    >
+                      Ativar todas
+                    </button>
+                  ) : null}
+                  {activeTables.length > 0 ? (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => onSetTablesActive(tables, false)}
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-soft)] transition hover:bg-black/5 hover:text-[var(--ink)] disabled:opacity-40"
+                    >
+                      Desativar todas
+                    </button>
+                  ) : null}
+
+                  <span className="hidden h-4 w-px bg-[var(--dash-card-border)] sm:inline-block" aria-hidden />
+
+                  <div className="flex items-center gap-1.5">
+                    <label className="sr-only" htmlFor="add-tables-count">
+                      Adicionar mesas
+                    </label>
+                    <input
+                      id="add-tables-count"
+                      className={`${menuField} h-8 w-16 px-2 py-1 text-center text-xs`}
+                      inputMode="numeric"
+                      value={tableCount}
+                      aria-label="Número de mesas a acrescentar"
+                      onChange={(event) => onTableCount(event.target.value.replace(/\D/g, ""))}
+                    />
+                    <button
+                      type="button"
+                      className="dashboard-btn-secondary h-8 px-2.5 text-xs"
+                      disabled={saving || !tableCount || Number(tableCount) < 1}
+                      onClick={onCreateTables}
+                    >
+                      <Plus className="size-3.5" aria-hidden />
+                      <SubmitLabel loading={saving} idle="Adicionar" busy="A criar…" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {visibleTables.map((table) => (
+                  <TableQrTile
+                    key={table.id}
+                    table={table}
+                    restaurantName={restaurant.name}
+                    slug={restaurant.slug}
+                    fgColor={restaurant.primaryColor}
+                    accentColor={restaurant.accentColor}
+                    logoUrl={restaurant.logoUrl}
+                    onQrReady={(dataUrl) => {
+                      if (dataUrl) tableQrUrlsRef.current[table.id] = dataUrl;
+                    }}
+                    onToggle={() => onToggleTable(table)}
+                    onPreview={() => onPreview(table)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </article>
     </div>
   );
 }
 
 function TableQrTile({
   table,
+  restaurantName,
   slug,
   fgColor,
   accentColor,
   logoUrl,
+  onQrReady,
   onToggle,
   onPreview,
 }: {
   table: DiningTable;
+  restaurantName: string;
   slug: string;
   fgColor: string | null;
   accentColor: string | null;
   logoUrl: string | null;
+  onQrReady: (dataUrl: string) => void;
   onToggle: () => void;
   onPreview: () => void;
 }) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
-  const value = `${windowOrigin()}/m/${slug}?mesa=${table.qrToken}`;
+  const publicPath = `/m/${slug}`;
+  const value = `${windowOrigin()}${publicPath}?mesa=${table.qrToken}`;
+
+  function handleReady(nextUrl: string) {
+    setDataUrl(nextUrl);
+    onQrReady(nextUrl);
+  }
 
   function printQr() {
     if (!dataUrl) {
       notifyError("O QR ainda está a gerar.");
       return;
     }
-    const popup = window.open("", "_blank", "noopener,noreferrer,width=480,height=640");
-    if (!popup) {
-      notifyError("Permite pop-ups para imprimir o QR.");
+    openQrPrintWindow({
+      title: `Mesa ${table.number} — ${restaurantName}`,
+      restaurantName,
+      publicPath,
+      items: [{ label: `Mesa ${table.number}`, dataUrl }],
+    });
+  }
+
+  function downloadQr() {
+    if (!dataUrl) {
+      notifyError("O QR ainda está a gerar.");
       return;
     }
-    popup.document.write(
-      `<html><head><title>Mesa ${table.number}</title></head><body style="margin:0;display:grid;place-items:center;min-height:100vh;font-family:sans-serif"><img src="${dataUrl}" alt="QR mesa ${table.number}" style="width:320px;height:320px"/><p>Mesa ${table.number}</p></body></html>`,
-    );
-    popup.document.close();
-    popup.focus();
-    popup.print();
+    const link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = `mesa-${table.number}.png`;
+    link.click();
+    notifySuccess("PNG descarregado.");
   }
 
   return (
-    <article className="rounded-xl border border-white/10 bg-[#0c121c] p-3">
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div>
-          <p className="text-sm font-semibold">Mesa {table.number}</p>
+    <article
+      className={`dashboard-card flex flex-col rounded-xl p-3 transition ${table.active ? "" : "opacity-70"}`}
+    >
+      <div className="mb-2.5 flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <p className="text-sm font-semibold text-[var(--ink)]">Mesa {table.number}</p>
           <StatusBadge tone={table.active ? "emerald" : "slate"}>{table.active ? "Ativa" : "Inativa"}</StatusBadge>
         </div>
-        <RowMenu>
-          <MenuAction tone="slate" onClick={onPreview}>
+        <RowMenu variant="dashboard">
+          <MenuAction variant="dashboard" tone="slate" onClick={onPreview}>
             Ampliar
           </MenuAction>
-          <MenuAction
-            tone="sky"
-            onClick={() => {
-              if (!dataUrl) {
-                notifyError("O QR ainda está a gerar.");
-                return;
-              }
-              const link = document.createElement("a");
-              link.href = dataUrl;
-              link.download = `mesa-${table.number}.png`;
-              link.click();
-              notifySuccess("PNG descarregado.");
-            }}
-          >
+          <MenuAction variant="dashboard" tone="sky" onClick={downloadQr}>
             <span className="inline-flex items-center gap-1.5">
-              <Download className="size-3.5" /> Descarregar
+              <Download className="size-3.5" /> Descarregar PNG
             </span>
           </MenuAction>
-          <MenuAction tone="emerald" onClick={printQr}>
+          <MenuAction variant="dashboard" tone="emerald" onClick={printQr}>
             <span className="inline-flex items-center gap-1.5">
               <Printer className="size-3.5" /> Imprimir
             </span>
           </MenuAction>
-          <MenuDivider />
-          <MenuAction tone={table.active ? "amber" : "emerald"} onClick={onToggle}>
+          <MenuDivider variant="dashboard" />
+          <MenuAction variant="dashboard" tone={table.active ? "amber" : "emerald"} onClick={onToggle}>
             {table.active ? "Desativar" : "Ativar"}
           </MenuAction>
         </RowMenu>
       </div>
-      <div className="flex justify-center">
-        <div className="scale-75 origin-top">
-          <QrImage
-            value={value}
-            caption={`QR da mesa ${table.number}`}
-            fgColor={fgColor}
-            accentColor={accentColor}
-            logoUrl={logoUrl}
-            onReady={setDataUrl}
-          />
-        </div>
+
+      <button
+        type="button"
+        onClick={onPreview}
+        aria-label={`Ampliar QR da Mesa ${table.number}`}
+        className="mx-auto my-1 rounded-2xl transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f3d32]"
+      >
+        <QrImage
+          value={value}
+          caption={`QR da mesa ${table.number}`}
+          fgColor={fgColor}
+          accentColor={accentColor}
+          logoUrl={logoUrl}
+          displaySize={144}
+          onReady={handleReady}
+        />
+      </button>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[var(--dash-card-border)] pt-2">
+        <p className="truncate font-mono text-[10px] text-[var(--ink-soft)]">{publicPath}?mesa=…</p>
+        <button
+          type="button"
+          onClick={printQr}
+          title={`Imprimir Mesa ${table.number}`}
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-soft)] transition hover:bg-[#faf7f2] hover:text-[var(--ink)]"
+        >
+          <Printer className="size-3" aria-hidden />
+          Imprimir
+        </button>
       </div>
-      <p className="mt-1 truncate font-mono text-[10px] text-slate-500">{value}</p>
     </article>
   );
 }
 
 function QrCard({
   table,
+  restaurantName,
   slug,
   fgColor,
   accentColor,
@@ -1390,6 +2354,7 @@ function QrCard({
   onReady,
 }: {
   table: DiningTable;
+  restaurantName: string;
   slug: string;
   fgColor: string | null;
   accentColor: string | null;
@@ -1397,7 +2362,23 @@ function QrCard({
   dataUrl: string | null;
   onReady: (url: string) => void;
 }) {
-  const value = `${windowOrigin()}/m/${slug}?mesa=${table.qrToken}`;
+  const publicPath = `/m/${slug}?mesa=${table.qrToken}`;
+  const value = `${windowOrigin()}${publicPath}`;
+  const host = extractHost(value);
+
+  function printSingle() {
+    if (!dataUrl) {
+      notifyError("O QR ainda está a gerar.");
+      return;
+    }
+    openQrPrintWindow({
+      title: `Mesa ${table.number} — ${restaurantName}`,
+      restaurantName,
+      publicPath: `/m/${slug}`,
+      items: [{ label: `Mesa ${table.number}`, dataUrl }],
+    });
+  }
+
   return (
     <div className="space-y-3 text-center">
       <div className="flex justify-center">
@@ -1410,15 +2391,21 @@ function QrCard({
           onReady={onReady}
         />
       </div>
-      <p className="break-all text-xs text-slate-400">{value}</p>
-      {!table.active ? <p className="text-sm text-rose-200">Esta mesa está inativa. O QR público não abre.</p> : null}
+      <div className="rounded-xl border border-[var(--dash-card-border)] bg-[#faf7f2] px-3 py-2 text-left">
+        <p className="truncate font-mono text-xs font-semibold text-[var(--ink)]">/m/{slug}?mesa=…</p>
+        {host ? <p className="mt-0.5 truncate font-mono text-[10px] text-[var(--ink-soft)]/75">{host}</p> : null}
+      </div>
+      {!table.active ? <p className="text-sm text-rose-700">Esta mesa está inativa. O QR público não abre.</p> : null}
       {dataUrl ? (
         <div className="flex justify-center gap-2">
-          <UiButton size="sm" variant="outline" asChild>
-            <a href={dataUrl} download={`mesa-${table.number}.png`}>
-              Descarregar PNG
-            </a>
-          </UiButton>
+          <a href={dataUrl} download={`mesa-${table.number}.png`} className="dashboard-btn-forest text-xs">
+            <Download className="size-3.5" aria-hidden />
+            Descarregar PNG
+          </a>
+          <button type="button" onClick={printSingle} className="dashboard-btn-secondary text-xs">
+            <Printer className="size-3.5" aria-hidden />
+            Imprimir
+          </button>
         </div>
       ) : null}
     </div>
@@ -1474,31 +2461,42 @@ function TeamPanel({
 
   return (
     <div className="space-y-4">
-      <article className="rounded-xl border border-white/10 bg-[#0c121c] p-4">
-        <h2 className="text-sm font-semibold">Convidar funcionário</h2>
-        <p className="mt-1 text-xs text-slate-500">
+      <article className="dashboard-card rounded-xl p-4">
+        <h2 className="text-sm font-semibold text-[var(--ink)]">Convidar funcionário</h2>
+        <p className="mt-1 text-xs text-[var(--ink-soft)]">
           A cozinha abre o KDS e marca pratos esgotados. O gestor configura o estabelecimento, a equipa e a subscrição.
         </p>
-        <div className="mt-4 grid gap-2 md:grid-cols-[1fr_1fr_160px_auto]">
-          <input className={`${controlClass} h-8 rounded-lg py-1.5`} placeholder="Nome" value={name} onChange={(event) => setName(event.target.value)} />
-          <input className={`${controlClass} h-8 rounded-lg py-1.5`} placeholder="Email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(10rem,11rem)_auto] lg:items-end">
+          <input
+            className={menuField}
+            placeholder="Nome"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <input
+            className={menuField}
+            placeholder="Email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
           <select
-            className={`${controlClass} h-8 rounded-lg py-1.5`}
+            className={`${menuField} min-w-[150px]`}
             value={inviteRole}
             onChange={(event) => setInviteRole(event.target.value as "ADMIN" | "KITCHEN")}
           >
             <option value="KITCHEN">Cozinha</option>
             <option value="ADMIN">Gestor</option>
           </select>
-          <UiButton disabled={saving} onClick={() => void invite()}>
+          <button type="button" className="dashboard-btn-forest h-10 text-sm" disabled={saving} onClick={() => void invite()}>
             <SubmitLabel loading={saving} idle="Enviar convite" busy="A enviar…" />
-          </UiButton>
+          </button>
         </div>
       </article>
 
       <div>
         <DataTableToolbar>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[var(--ink-soft)]">
             {team.length} {team.length === 1 ? "conta" : "contas"} na equipa
           </p>
         </DataTableToolbar>
@@ -1517,7 +2515,7 @@ function TeamPanel({
                 pessoa: (
                   <div>
                     <p className="text-sm font-medium">{member.name}</p>
-                    <p className="text-[11px] text-slate-500">{member.email}</p>
+                    <p className="text-[11px] text-[var(--ink-soft)]">{member.email}</p>
                   </div>
                 ),
                 funcao: <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>,
@@ -1530,8 +2528,8 @@ function TeamPanel({
                 acoes:
                   member.id === selfId ? null : (
                     <div className="flex justify-end">
-                      <RowMenu>
-                        <MenuAction tone={member.active ? "amber" : "emerald"} onClick={() => void toggleMember(member)}>
+                      <RowMenu variant="dashboard">
+                        <MenuAction variant="dashboard" tone={member.active ? "amber" : "emerald"} onClick={() => void toggleMember(member)}>
                           {member.active ? "Desativar" : "Reativar"}
                         </MenuAction>
                       </RowMenu>
@@ -1549,21 +2547,69 @@ function TeamPanel({
   );
 }
 
+const dashControl =
+  "w-full rounded-xl border border-[rgba(16,36,28,0.22)] bg-white px-3 py-2.5 text-sm text-[#122b22] outline-none ring-[#1f3d32]/15 placeholder:text-[#6b7a72] focus:border-[#1f3d32] focus:ring-2";
+
+const dashTextarea = `${dashControl} min-h-[4.5rem] resize-y leading-relaxed`;
+
 const menuField =
-  "rounded-lg border border-white/10 bg-[#070b14] px-2.5 py-1.5 text-sm text-white outline-none ring-emerald-500/40 placeholder:text-slate-500 focus:ring-2";
+  "dashboard-menu-field w-full rounded-lg px-3 text-sm ring-[var(--forest)]/20 focus:ring-2";
+
+function DashField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1.5 block font-medium text-[#122b22]">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function DietChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`rounded-xl border px-3 py-3 text-left text-sm font-medium transition ${
+        active
+          ? "border-[#1f3d32] bg-[rgba(31,61,50,0.1)] text-[#1f3d32] shadow-sm ring-1 ring-[#1f3d32]/20"
+          : "border-[rgba(31,61,50,0.14)] bg-white text-[#122b22] hover:bg-[#f5f0e6]"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
 function Switch({
   checked,
   label,
   onClick,
+  tone = "dark",
 }: {
   checked: boolean;
   label: string;
   onClick: () => void;
+  tone?: "dark" | "light";
 }) {
+  const labelClass =
+    tone === "light"
+      ? checked
+        ? "text-emerald-800"
+        : "text-amber-800"
+      : "text-slate-400";
+  const offTrack = tone === "light" ? "bg-amber-400/70" : "bg-white/15";
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={onClick} className="inline-flex items-center gap-2 text-xs text-slate-400">
-      <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${checked ? "bg-emerald-500" : "bg-white/15"}`}>
+    <button type="button" role="switch" aria-checked={checked} onClick={onClick} className={`inline-flex items-center gap-2 text-xs font-medium ${labelClass}`}>
+      <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${checked ? "bg-emerald-600" : offTrack}`}>
         <span className={`absolute top-0.5 size-4 rounded-full bg-white transition ${checked ? "left-4" : "left-0.5"}`} />
       </span>
       {label}
@@ -1576,12 +2622,18 @@ function IconAction({
   disabled,
   onClick,
   children,
+  tone = "dark",
 }: {
   label: string;
   disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
+  tone?: "dark" | "light";
 }) {
+  const toneClass =
+    tone === "light"
+      ? "bg-[rgba(16,36,28,0.06)] text-[var(--ink-soft)] hover:bg-[rgba(16,36,28,0.1)]"
+      : "bg-white/5 text-slate-300 hover:bg-white/10";
   return (
     <button
       type="button"
@@ -1589,26 +2641,38 @@ function IconAction({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-8 place-items-center rounded-lg bg-white/5 text-slate-300 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+      className={`grid size-8 place-items-center rounded-lg transition disabled:cursor-not-allowed disabled:opacity-40 ${toneClass}`}
     >
       {children}
     </button>
   );
 }
 
-function DishThumb({ item }: { item: MenuItem }) {
+function DishThumb({
+  item,
+  light = false,
+  size = "md",
+}: {
+  item: MenuItem;
+  light?: boolean;
+  size?: "sm" | "md";
+}) {
+  const box = size === "sm" ? "size-14 text-base" : "size-24 text-2xl";
   if (item.imageUrl) {
     return (
       <div
         role="img"
         aria-label={item.name}
-        className={`size-24 shrink-0 rounded-xl bg-cover bg-center ${item.soldOut ? "opacity-50 grayscale" : ""}`}
+        className={`${box} shrink-0 rounded-xl bg-cover bg-center ${item.soldOut ? "opacity-50 grayscale" : ""}`}
         style={{ backgroundImage: `url("${item.imageUrl}")` }}
       />
     );
   }
+  const placeholder = light ? "bg-[var(--cream)] text-[var(--ink-soft)]" : "bg-white/5 text-white/70";
   return (
-    <div className={`grid size-24 shrink-0 place-items-center rounded-xl bg-white/5 text-2xl font-semibold text-white/70 ${item.soldOut ? "opacity-50" : ""}`}>
+    <div
+      className={`grid ${box} shrink-0 place-items-center rounded-xl font-semibold ${placeholder} ${item.soldOut ? "opacity-50" : ""}`}
+    >
       {item.name.slice(0, 1)}
     </div>
   );
