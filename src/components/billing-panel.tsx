@@ -2,17 +2,14 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CreditCard } from "lucide-react";
+import { Check, CreditCard } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useErrorToast } from "@/lib/toast";
 import { notifyError } from "@/lib/notify";
 import { money } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { SubmitLabel } from "@/components/submit-label";
-import { Button as UiButton } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/dashboard/badge";
-import { DataTable } from "@/components/dashboard/data-table";
 import { EmptyState } from "@/components/empty-state";
 
 type BillingSnapshot = {
@@ -29,6 +26,13 @@ const STATUS_META = {
   PAST_DUE: { label: "Em atraso", tone: "amber" as const },
   CANCELED: { label: "Cancelada", tone: "rose" as const },
 };
+
+const PLAN_BENEFITS = [
+  "Ementa e QR por mesa",
+  "Pedidos em tempo real na cozinha",
+  "Equipa com funções gestor e cozinha",
+  "Suporte por email",
+];
 
 export function BillingPanel() {
   const billingQuery = useQuery({
@@ -89,8 +93,8 @@ export function BillingPanel() {
   if (billingQuery.isPending) {
     return (
       <div className="space-y-3">
-        <Skeleton className="h-24 w-full rounded-xl" />
-        <Skeleton className="h-40 w-full rounded-xl" />
+        <div className="dashboard-card h-24 animate-pulse rounded-xl" />
+        <div className="dashboard-card h-48 animate-pulse rounded-xl" />
       </div>
     );
   }
@@ -107,61 +111,55 @@ export function BillingPanel() {
 
   const status = STATUS_META[snapshot.subscriptionStatus];
   const managed = snapshot.stripeLinked && (snapshot.subscriptionStatus === "ACTIVE" || snapshot.subscriptionStatus === "PAST_DUE");
+  const plans = snapshot.plans.length
+    ? snapshot.plans
+    : [{ code: "ESSENCIAL", name: "Plano mensal", description: "Acesso completo à plataforma", monthlyAmount: "0" }];
 
   return (
     <div className="space-y-4">
-      {notice ? <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-100">{notice}</p> : null}
+      {notice ? (
+        <p className="rounded-xl border border-emerald-600/20 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{notice}</p>
+      ) : null}
 
-      <article className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0c121c] p-4">
-        <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">Estado do pagamento</p>
-          <div className="mt-2 flex items-center gap-2">
-            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-            <span className="text-sm text-slate-400">{snapshot.plan || "Plano mensal"}</span>
-          </div>
+      <article className="dashboard-card rounded-xl p-4">
+        <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--ink-soft)]">Estado do pagamento</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+          <span className="text-sm text-[var(--ink-soft)]">{snapshot.plan || "Plano mensal"}</span>
         </div>
-        <UiButton disabled={busy} onClick={() => void (managed ? portal() : subscribe())}>
-          <SubmitLabel
-            loading={busy}
-            idle={managed ? "Gerir faturação" : "Subscrever"}
-            busy={managed ? "A abrir…" : "A abrir o Stripe…"}
-          />
-        </UiButton>
       </article>
 
-      <DataTable
-        columns={[
-          { key: "plano", header: "Plano" },
-          { key: "preco", header: "Preço", align: "right" },
-          { key: "estado", header: "Estado" },
-          { key: "acoes", header: "", align: "right", className: "w-36" },
-        ]}
-        rows={(snapshot.plans.length ? snapshot.plans : [{ code: "ESSENCIAL", name: "Mensal", description: "—", monthlyAmount: "0" }]).map(
-          (plan) => ({
-            id: plan.code,
-            cells: {
-              plano: (
-                <div>
-                  <p className="text-sm font-medium text-slate-100">{plan.name}</p>
-                  <p className="text-xs text-slate-500">{plan.description}</p>
-                </div>
-              ),
-              preco: <span className="tabular-nums text-sm">{money(plan.monthlyAmount)} / mês</span>,
-              estado: <StatusBadge tone={status.tone}>{status.label}</StatusBadge>,
-              acoes: (
-                <div className="flex justify-end">
-                  <UiButton size="sm" variant="outline" disabled={busy} onClick={() => void (managed ? portal() : subscribe())}>
-                    <SubmitLabel loading={busy} idle={managed ? "Portal" : "Subscrever"} busy="…" />
-                  </UiButton>
-                </div>
-              ),
-            },
-          }),
-        )}
-        emptyTitle="Sem planos disponíveis"
-        emptyDescription="Os planos da plataforma aparecem aqui quando o Stripe estiver configurado."
-        pageSize={5}
-      />
+      {plans.map((plan) => (
+        <article key={plan.code} className="dashboard-card rounded-2xl p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[var(--ink)]">{plan.name}</p>
+              <p className="mt-1 text-xs text-[var(--ink-soft)]">{plan.description}</p>
+              <p className="mt-3 text-2xl font-semibold tabular-nums text-[var(--ink)]">
+                {money(plan.monthlyAmount)}
+                <span className="text-sm font-normal text-[var(--ink-soft)]"> / mês</span>
+              </p>
+            </div>
+            {managed ? (
+              <button type="button" className="dashboard-btn-secondary text-sm" disabled={busy} onClick={() => void portal()}>
+                <SubmitLabel loading={busy} idle="Gerir faturação" busy="A abrir…" />
+              </button>
+            ) : (
+              <button type="button" className="dashboard-btn-forest text-sm" disabled={busy} onClick={() => void subscribe()}>
+                <SubmitLabel loading={busy} idle="Subscrever plano" busy="A abrir o Stripe…" />
+              </button>
+            )}
+          </div>
+          <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+            {PLAN_BENEFITS.map((line) => (
+              <li key={line} className="flex items-start gap-2 text-sm text-[var(--ink-soft)]">
+                <Check className="mt-0.5 size-4 shrink-0 text-[var(--forest)]" aria-hidden />
+                {line}
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
     </div>
   );
 }
