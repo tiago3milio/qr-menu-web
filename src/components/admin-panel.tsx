@@ -382,6 +382,7 @@ export function AdminPanel() {
     );
     try {
       await api(`/api/menu/items/${item.id}/stock`, { method: "PATCH", body: { soldOut } });
+      notifySuccess(soldOut ? `"${item.name}" marcado como esgotado.` : `"${item.name}" disponível novamente.`);
     } catch (reason) {
       queryClient.setQueryData(queryKeys.menu, previous);
       notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar o stock.");
@@ -484,6 +485,7 @@ export function AdminPanel() {
         method: "PATCH",
         body: { availableFrom, availableUntil },
       });
+      notifySuccess("Horário da categoria atualizado.");
       await refresh();
     } catch (reason) {
       notifyError(reason instanceof ApiError ? reason.message : "Não foi possível gravar o horário da categoria.");
@@ -498,6 +500,7 @@ export function AdminPanel() {
     setSaving(true);
     try {
       await api(`/api/menu/categories/${category.id}`, { method: "PATCH", body: { name: next } });
+      notifySuccess("Categoria atualizada.");
       await refresh();
     } catch (reason) {
       notifyError(reason instanceof ApiError ? reason.message : "Não foi possível renomear a categoria.");
@@ -553,6 +556,7 @@ export function AdminPanel() {
     setSaving(true);
     try {
       await api(`/api/menu/categories/${category.id}`, { method: "PATCH", body: { active: false } });
+      notifySuccess(`Categoria "${category.name}" removida da ementa.`);
       await refresh();
     } catch (reason) {
       notifyError(reason instanceof ApiError ? reason.message : "Não foi possível ocultar a categoria.");
@@ -565,6 +569,7 @@ export function AdminPanel() {
     setSaving(true);
     try {
       await api(`/api/menu/items/${item.id}`, { method: "PATCH", body: { active: false } });
+      notifySuccess(`"${item.name}" removido da ementa.`);
       await refresh();
     } catch (reason) {
       notifyError(reason instanceof ApiError ? reason.message : "Não foi possível ocultar o prato.");
@@ -578,8 +583,10 @@ export function AdminPanel() {
     try {
       if (entry.kind === "category") {
         await api(`/api/menu/categories/${entry.category.id}`, { method: "PATCH", body: { active: true } });
+        notifySuccess(`Categoria "${entry.category.name}" reposta na ementa.`);
       } else {
         await api(`/api/menu/items/${entry.item.id}`, { method: "PATCH", body: { active: true } });
+        notifySuccess(`"${entry.item.name}" reposto na ementa.`);
       }
       await refresh();
     } catch (reason) {
@@ -610,6 +617,7 @@ export function AdminPanel() {
   async function toggleTable(table: DiningTable) {
     try {
       await api(`/api/tables/${table.id}`, { method: "PATCH", body: { active: !table.active } });
+      notifySuccess(table.active ? `Mesa ${table.number} desativada.` : `Mesa ${table.number} ativada.`);
       await refresh();
     } catch (reason) {
       notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar a mesa.");

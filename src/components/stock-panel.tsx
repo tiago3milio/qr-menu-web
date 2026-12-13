@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Search, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { notifySuccess } from "@/lib/notify";
 import { useErrorToast } from "@/lib/toast";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -106,6 +107,7 @@ export function StockPanel({ restaurantId }: { restaurantId: string }) {
     setError(null);
     try {
       await api(`/api/menu/categories/${category.id}/stock`, { method: "PATCH", body: { soldOut } });
+      notifySuccess(soldOut ? `Categoria "${category.name}" ocultada.` : `Categoria "${category.name}" ativa.`);
     } catch (reason) {
       writeStock(previous);
       setError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar a categoria.");
@@ -127,6 +129,7 @@ export function StockPanel({ restaurantId }: { restaurantId: string }) {
     setError(null);
     try {
       await api(`/api/menu/items/${item.id}/stock`, { method: "PATCH", body: { soldOut } });
+      notifySuccess(soldOut ? `"${item.name}" marcado como esgotado.` : `"${item.name}" disponível.`);
     } catch (reason) {
       writeStock(previous);
       setError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar o prato.");
