@@ -1,8 +1,9 @@
 "use client";
 
 import { useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Check, CheckCircle2, ChefHat, Clock, Flame, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChefHat, Clock, Flame, Volume2, VolumeX } from "lucide-react";
 import { api, ApiError, kitchenSocketUrl } from "@/lib/api";
 import { useErrorToast } from "@/lib/toast";
 import { elapsed, money, ticketCode } from "@/lib/format";
@@ -80,7 +81,8 @@ export function KdsBoard() {
 
   const sessionRaw = useSyncExternalStore(subscribeSession, () => readSessionRaw() ?? "", () => "");
   const session = parseSession(sessionRaw || null);
-  const canStock = session?.user.role === "ADMIN" || session?.user.role === "KITCHEN";
+  const isManager = session?.user.role === "ADMIN";
+  const canStock = isManager || session?.user.role === "KITCHEN";
   const restaurantId = session?.user.restaurantId ?? null;
   const ordersQuery = useQuery({
     queryKey: queryKeys.orders(restaurantId ?? ""),
@@ -111,7 +113,12 @@ export function KdsBoard() {
     let token = "";
 
     const connect = () => {
-      socket = new WebSocket(kitchenSocketUrl(restaurantId), [`bearer.${token}`]);
+      const wsUrl = kitchenSocketUrl(restaurantId);
+      if (!wsUrl) {
+        if (!cancelled) setLive("offline");
+        return;
+      }
+      socket = new WebSocket(wsUrl, [`bearer.${token}`]);
       socket.onopen = () => {
         setLive("live");
         retry = 0;
@@ -217,18 +224,32 @@ export function KdsBoard() {
       }}
     >
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
-        <div className="flex items-center gap-3">
-          <div className="grid size-11 shrink-0 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/15 text-emerald-200">
-            <ChefHat className="size-5" aria-hidden />
-          </div>
-          <div>
-            <h1
-              className="text-2xl font-medium leading-none tracking-[-0.03em] text-[#faf7f2] sm:text-[1.75rem]"
-              style={{ fontFamily: "var(--font-display), serif" }}
-            >
-              Cozinha
-            </h1>
-            <p className="mt-1 text-xs text-[#faf7f2]/70 sm:text-sm">Pedidos em tempo real e controlo de stock</p>
+        <div className="flex flex-wrap items-center gap-3">
+          {isManager ? (
+            <>
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-[#faf7f2] transition hover:bg-white/15"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden />
+                Voltar ao painel
+              </Link>
+              <span className="hidden h-6 w-px bg-white/15 sm:block" aria-hidden />
+            </>
+          ) : null}
+          <div className="flex items-center gap-3">
+            <div className="grid size-11 shrink-0 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/15 text-emerald-200">
+              <ChefHat className="size-5" aria-hidden />
+            </div>
+            <div>
+              <h1
+                className="text-2xl font-medium leading-none tracking-[-0.03em] text-[#faf7f2] sm:text-[1.75rem]"
+                style={{ fontFamily: "var(--font-display), serif" }}
+              >
+                Cozinha
+              </h1>
+              <p className="mt-1 text-xs text-[#faf7f2]/70 sm:text-sm">Pedidos em tempo real e controlo de stock</p>
+            </div>
           </div>
         </div>
 

@@ -8,7 +8,7 @@ export function resolveLogoUrl(url: string | null | undefined): string | null {
   if (trimmed.startsWith("//")) return `https:${trimmed}`;
   if (trimmed.startsWith("/")) {
     const base = API_URL.replace(/\/$/, "");
-    return `${base}${trimmed}`;
+    return base ? `${base}${trimmed}` : trimmed;
   }
   return trimmed;
 }

@@ -285,7 +285,12 @@ export function AdminPanel() {
     let token = "";
 
     const connect = () => {
-      socket = new WebSocket(kitchenSocketUrl(restaurantId), [`bearer.${token}`]);
+      const wsUrl = kitchenSocketUrl(restaurantId);
+      if (!wsUrl) {
+        if (!cancelled) setOrdersLive("offline");
+        return;
+      }
+      socket = new WebSocket(wsUrl, [`bearer.${token}`]);
       socket.onopen = () => {
         if (!cancelled) setOrdersLive("live");
         retry = 0;

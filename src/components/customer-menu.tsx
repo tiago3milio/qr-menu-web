@@ -288,7 +288,9 @@ export function CustomerMenu() {
     const waiters = waitersRef.current;
     const restaurantId = visibleMenu?.restaurant.id;
     if (!restaurantId) return;
-    const socket = new WebSocket(publicSocketUrl(restaurantId, shared ? tableToken : null));
+    const wsUrl = publicSocketUrl(restaurantId, shared ? tableToken : null);
+    if (!wsUrl) return;
+    const socket = new WebSocket(wsUrl);
     socketRef.current = socket;
     socket.onopen = () => {
       void flushQueue();

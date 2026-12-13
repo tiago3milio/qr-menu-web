@@ -1,7 +1,10 @@
 import { clearSession, parseSession, readSessionRaw, writeSession, type SessionUser } from "@/lib/session";
 import { isRole } from "@/lib/roles";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333";
+const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+export const API_URL = (
+  configuredApiUrl || (process.env.NODE_ENV !== "production" ? "http://localhost:3333" : "")
+).replace(/\/$/, "");
 
 export class ApiError extends Error {
   status: number;
@@ -109,25 +112,42 @@ function isPrivateLanHost(host: string) {
   );
 }
 
-function socketBase(): URL {
-  const url = new URL(API_URL);
-  if (typeof window !== "undefined" && isPrivateLanHost(window.location.hostname)) {
-    url.hostname = window.location.hostname;
-    url.protocol = window.location.protocol;
+function isLocalHostname(host: string) {
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+}
+
+function socketBase(): URL | null {
+  if (!API_URL) return null;
+  let url: URL;
+  try {
+    url = new URL(API_URL);
+  } catch {
+    return null;
+  }
+  if (typeof window !== "undefined") {
+    const pageHost = window.location.hostname;
+    if (isPrivateLanHost(pageHost)) {
+      url.hostname = pageHost;
+      url.protocol = window.location.protocol;
+    } else if (!isLocalHostname(pageHost) && isLocalHostname(url.hostname)) {
+      return null;
+    }
   }
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   url.search = "";
   return url;
 }
 
-export function kitchenSocketUrl(restaurantId: string): string {
+export function kitchenSocketUrl(restaurantId: string): string | null {
   const url = socketBase();
+  if (!url) return null;
   url.pathname = `/api/ws/kitchen/${restaurantId}`;
   return url.toString();
 }
 
-export function publicSocketUrl(restaurantId: string, qrToken?: string | null): string {
+export function publicSocketUrl(restaurantId: string, qrToken?: string | null): string | null {
   const url = socketBase();
+  if (!url) return null;
   url.pathname = `/api/ws/public/${restaurantId}`;
   if (qrToken) url.searchParams.set("mesa", qrToken);
   return url.toString();
