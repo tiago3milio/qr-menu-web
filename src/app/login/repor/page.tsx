@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AuthLayout } from "@/components/auth-layout";
 import { ResetPasswordForm } from "@/components/reset-password-form";
 
 export const metadata: Metadata = {
@@ -10,10 +11,10 @@ export const metadata: Metadata = {
 
 export default function ResetPasswordPage() {
   return (
-    <main className="grid min-h-screen place-items-center bg-[#0c1c16] px-4 py-10">
-      <Suspense fallback={<p className="text-sm text-slate-400">A abrir…</p>}>
+    <AuthLayout>
+      <Suspense fallback={<p className="auth-wait">A abrir…</p>}>
         <ResetPasswordForm />
       </Suspense>
-    </main>
+    </AuthLayout>
   );
 }

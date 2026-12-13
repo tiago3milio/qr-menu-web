@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthLayout } from "@/components/auth-layout";
 import { RegisterForm } from "@/components/register-form";
 
 export const metadata: Metadata = {
@@ -9,8 +10,8 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <main className="grid min-h-screen place-items-center bg-[#070b14] px-4 py-10 text-slate-100">
+    <AuthLayout>
       <RegisterForm />
-    </main>
+    </AuthLayout>
   );
 }
