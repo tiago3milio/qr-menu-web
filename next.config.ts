@@ -1,6 +1,19 @@
 import type { NextConfig } from "next";
 
+const resolvedApiUrl = (process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || "").trim();
+const resolvedSiteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  process.env.SITE_URL ||
+  process.env.URL ||
+  process.env.DEPLOY_PRIME_URL ||
+  ""
+).trim();
+
 const nextConfig: NextConfig = {
+  env: {
+    ...(resolvedApiUrl ? { NEXT_PUBLIC_API_URL: resolvedApiUrl } : {}),
+    ...(resolvedSiteUrl ? { NEXT_PUBLIC_SITE_URL: resolvedSiteUrl } : {}),
+  },
   // O telemóvel abre o dev server pelo IP da rede, não por localhost.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
   async headers() {
