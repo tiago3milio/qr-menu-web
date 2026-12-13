@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, Search, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useErrorToast } from "@/lib/toast";
 import { queryKeys } from "@/lib/query-keys";
@@ -21,15 +22,24 @@ type StockCategory = {
   items: StockItem[];
 };
 
+type StockFilter = "all" | "soldOut";
+
+function isItemSoldOut(category: StockCategory, item: StockItem) {
+  return category.soldOut || item.soldOut || item.availability === "out";
+}
+
 export function StockPanel({ restaurantId }: { restaurantId: string }) {
   const queryClient = useQueryClient();
   const [actionError, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<StockFilter>("all");
+
   const stockQuery = useQuery({
     queryKey: queryKeys.stock(restaurantId),
     queryFn: () => api<StockCategory[]>(`/api/public/menu/${restaurantId}`, { token: null }),
     staleTime: 60_000,
   });
-  const categories = stockQuery.data ?? [];
+  const categories = useMemo(() => stockQuery.data ?? [], [stockQuery.data]);
   const error =
     actionError ??
     (stockQuery.error instanceof ApiError
@@ -38,6 +48,39 @@ export function StockPanel({ restaurantId }: { restaurantId: string }) {
         ? "Não foi possível ler o menu."
         : null);
   useErrorToast(error);
+
+  const soldOutCount = useMemo(
+    () =>
+      categories.reduce(
+        (total, category) => total + category.items.filter((item) => isItemSoldOut(category, item)).length,
+        0,
+      ),
+    [categories],
+  );
+
+  const filteredCategories = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return categories
+      .map((category) => {
+        const categoryMatches = normalized ? category.name.toLowerCase().includes(normalized) : false;
+        const matchingItems = category.items.filter((item) => {
+          const soldOut = isItemSoldOut(category, item);
+          if (filter === "soldOut" && !soldOut) return false;
+          if (!normalized) return true;
+          return categoryMatches || item.name.toLowerCase().includes(normalized);
+        });
+
+        const includeCategory =
+          matchingItems.length > 0 ||
+          (category.items.length === 0 &&
+            (filter === "all" || category.soldOut) &&
+            (!normalized || categoryMatches));
+
+        if (!includeCategory) return null;
+        return { ...category, items: matchingItems };
+      })
+      .filter((entry): entry is StockCategory => entry !== null);
+  }, [categories, filter, query]);
 
   function writeStock(next: StockCategory[]) {
     queryClient.setQueryData(queryKeys.stock(restaurantId), next);
@@ -90,59 +133,221 @@ export function StockPanel({ restaurantId }: { restaurantId: string }) {
     }
   }
 
-  if (stockQuery.isPending) return <p className="text-sm text-slate-400">A carregar o menu…</p>;
+  if (stockQuery.isPending) {
+    return (
+      <div className="space-y-3">
+        <div className="h-12 animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]" />
+        <div className="h-44 animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]" />
+      </div>
+    );
+  }
+
+  const hasFilters = Boolean(query.trim()) || filter === "soldOut";
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-400">Marca categorias e pratos como esgotados. O preço fica no painel do gestor.</p>
-      {categories.length === 0 ? <p className="text-sm text-slate-400">O menu público ainda não tem pratos.</p> : null}
-      {categories.map((category) => (
-        <section key={category.id} className="overflow-hidden rounded-3xl border border-white/10 bg-[#101826]">
-          <StockRow
-            variant="category"
-            name={category.name}
-            available={!category.soldOut}
-            onToggle={() => void toggleCategory(category)}
-          />
-          <div className="space-y-2 p-3">
-            {category.items.map((item) => {
-              const soldOut = category.soldOut || item.soldOut || item.availability === "out";
-              const low = !soldOut && item.availability === "low";
-              return (
-                <StockRow
-                  key={item.id}
-                  variant="item"
-                  name={item.name}
-                  available={!soldOut}
-                  low={low}
-                  locked={category.soldOut}
-                  onToggle={() => void toggleItem(item)}
-                />
-              );
-            })}
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-[#faf7f2]/75">Ativa ou desativa a disponibilidade na ementa em tempo real.</p>
+
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex-1 sm:max-w-md">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#faf7f2]/45"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Procurar prato ou categoria..."
+              aria-label="Procurar prato ou categoria"
+              className="h-11 w-full rounded-xl border border-white/15 bg-white/[0.06] pr-9 pl-10 text-sm text-[#faf7f2] placeholder:text-[#faf7f2]/45 outline-none transition focus:border-emerald-400/50 focus:bg-white/[0.09] focus:ring-2 focus:ring-emerald-400/20"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Limpar pesquisa"
+                className="absolute top-1/2 right-2.5 grid size-6 -translate-y-1/2 place-items-center rounded-full text-[#faf7f2]/60 transition hover:bg-white/10 hover:text-[#faf7f2]"
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            ) : null}
           </div>
-        </section>
-      ))}
+
+          <div
+            role="group"
+            aria-label="Filtrar stock"
+            className="inline-flex self-start rounded-xl border border-white/15 bg-white/[0.06] p-1 sm:self-auto"
+          >
+            <button
+              type="button"
+              onClick={() => setFilter("all")}
+              aria-pressed={filter === "all"}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                filter === "all"
+                  ? "bg-[#faf7f2] text-[#122b22] shadow-sm"
+                  : "text-[#faf7f2]/75 hover:text-[#faf7f2]"
+              }`}
+            >
+              Todos
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter("soldOut")}
+              aria-pressed={filter === "soldOut"}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                filter === "soldOut"
+                  ? "bg-[#faf7f2] text-[#122b22] shadow-sm"
+                  : "text-[#faf7f2]/75 hover:text-[#faf7f2]"
+              }`}
+            >
+              Esgotados
+              {soldOutCount > 0 ? (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none tabular-nums ${
+                    filter === "soldOut"
+                      ? "bg-rose-600/15 text-rose-800"
+                      : "bg-rose-400/20 text-rose-200"
+                  }`}
+                >
+                  {soldOutCount}
+                </span>
+              ) : null}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {categories.length === 0 ? (
+        <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-12 text-center">
+          <p className="text-sm text-[#faf7f2]/70">O menu público ainda não tem pratos.</p>
+        </div>
+      ) : filteredCategories.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-12 text-center">
+          {filter === "soldOut" && !query.trim() ? (
+            <>
+              <CheckCircle2 className="size-6 text-emerald-300/80" aria-hidden />
+              <p className="text-sm font-medium text-[#faf7f2]">Tudo disponível na ementa</p>
+              <p className="text-xs text-[#faf7f2]/60">Nenhum prato ou categoria está marcado como esgotado.</p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-medium text-[#faf7f2]">Nenhum resultado encontrado</p>
+              <p className="text-xs text-[#faf7f2]/60">
+                Não encontrámos pratos nem categorias para &ldquo;{query.trim()}&rdquo;.
+              </p>
+            </>
+          )}
+          {hasFilters ? (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setFilter("all");
+              }}
+              className="mt-2 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-[#faf7f2] transition hover:bg-white/15"
+            >
+              Mostrar todos
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredCategories.map((category) => {
+            const fullCategory = categories.find((entry) => entry.id === category.id) ?? category;
+            const totalItems = fullCategory.items.length;
+            const availableItems = fullCategory.items.filter((item) => !isItemSoldOut(fullCategory, item)).length;
+
+            return (
+              <section
+                key={category.id}
+                className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04]"
+              >
+                <div className="border-b border-white/10 bg-black/20">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!category.soldOut}
+                    aria-label={`Categoria ${category.name}, ${category.soldOut ? "esgotada" : "ativa"}`}
+                    onClick={() => void toggleCategory(fullCategory)}
+                    className="flex min-h-[60px] w-full items-center justify-between gap-4 px-4 py-3 text-left transition hover:bg-white/[0.03] active:bg-white/[0.06]"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2
+                          className={`truncate text-base font-semibold text-[#faf7f2] sm:text-lg ${
+                            category.soldOut ? "opacity-60" : ""
+                          }`}
+                        >
+                          {category.name}
+                        </h2>
+                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[#faf7f2]/70">
+                          {availableItems}/{totalItems} disponíveis
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-[#faf7f2]/55">
+                        {category.soldOut ? "Ativar categoria na ementa" : "Ocultar categoria inteira"}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                          category.soldOut
+                            ? "bg-rose-400/15 text-rose-200 ring-1 ring-rose-400/25"
+                            : "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-400/25"
+                        }`}
+                      >
+                        {category.soldOut ? "Esgotado" : "Categoria ativa"}
+                      </span>
+                      <StockToggle on={!category.soldOut} />
+                    </div>
+                  </button>
+                </div>
+
+                {category.items.length > 0 ? (
+                  <div className="divide-y divide-white/10">
+                    {category.items.map((item) => {
+                      const soldOut = isItemSoldOut(fullCategory, item);
+                      const low = !soldOut && item.availability === "low";
+                      return (
+                        <StockItemRow
+                          key={item.id}
+                          name={item.name}
+                          available={!soldOut}
+                          low={low}
+                          locked={fullCategory.soldOut}
+                          onToggle={() => void toggleItem(item)}
+                        />
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="px-4 py-3 text-xs text-[#faf7f2]/50">Sem pratos nesta categoria.</p>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
 
-function StockRow({
-  variant,
+function StockItemRow({
   name,
   available,
   low = false,
   locked = false,
   onToggle,
 }: {
-  variant: "category" | "item";
   name: string;
   available: boolean;
   low?: boolean;
   locked?: boolean;
   onToggle: () => void;
 }) {
-  const category = variant === "category";
   const status = available ? (low ? "poucas unidades" : "disponível") : "esgotado";
 
   return (
@@ -150,45 +355,56 @@ function StockRow({
       type="button"
       role="switch"
       aria-checked={available}
-      aria-label={`${category ? "Categoria" : "Prato"} ${name}, ${status}`}
+      aria-label={`Prato ${name}, ${status}`}
       disabled={locked}
       onClick={onToggle}
-      className={`flex w-full items-center justify-between gap-4 border-l-4 text-left transition active:brightness-110 disabled:cursor-not-allowed ${
-        category ? "min-h-[4.75rem] px-4 py-3" : "min-h-16 rounded-2xl px-4 py-3"
-      } ${
-        available
-          ? category
-            ? "border-l-amber-400 bg-white/[0.08]"
-            : low
-              ? "border-l-amber-400 bg-[#0c1422]"
-              : "border-l-transparent bg-[#0c1422]"
-          : category
-            ? "border-l-rose-700 bg-rose-200 text-rose-950"
-            : "border-l-rose-300 bg-rose-100 text-rose-950"
-      }`}
+      className="flex min-h-[56px] w-full items-center justify-between gap-4 px-4 py-3 text-left transition hover:bg-white/[0.04] active:bg-white/[0.07] disabled:cursor-not-allowed disabled:hover:bg-transparent"
     >
-      <span className="min-w-0">
-        {category ? <span className={`block text-xs font-semibold uppercase tracking-wide ${available ? "text-amber-200/90" : "text-rose-800"}`}>Categoria</span> : null}
-        <span className={`block truncate font-semibold ${category ? "text-xl" : "text-lg"}`}>{name}</span>
-        {low ? <span className="mt-0.5 block text-xs font-semibold text-amber-300">Poucas unidades</span> : null}
-      </span>
-      <StockToggle on={available} size={category ? "category" : "item"} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`truncate text-sm font-medium text-[#faf7f2] sm:text-base ${
+              available ? "" : "opacity-60"
+            }`}
+          >
+            {name}
+          </span>
+          {low ? (
+            <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-400/25">
+              Poucas unidades
+            </span>
+          ) : null}
+        </div>
+        {locked ? <p className="mt-0.5 text-xs text-[#faf7f2]/45">Oculto pela categoria</p> : null}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-3">
+        <span
+          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+            available
+              ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-400/25"
+              : "bg-rose-400/15 text-rose-200 ring-1 ring-rose-400/25"
+          }`}
+        >
+          {available ? "Disponível" : "Esgotado"}
+        </span>
+        <StockToggle on={available} disabled={locked} />
+      </div>
     </button>
   );
 }
 
-function StockToggle({ on, size }: { on: boolean; size: "category" | "item" }) {
-  const category = size === "category";
+function StockToggle({ on, disabled = false }: { on: boolean; disabled?: boolean }) {
   return (
     <span
       aria-hidden
-      className={`relative shrink-0 rounded-full shadow-inner ${category ? "h-12 w-[5.25rem]" : "h-11 w-[4.75rem]"} ${
-        on ? (category ? "bg-amber-400" : "bg-emerald-500") : "bg-rose-700"
-      }`}
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${
+        disabled ? "opacity-45" : ""
+      } ${on ? "bg-emerald-500" : "bg-rose-400/35 ring-1 ring-rose-300/30"}`}
     >
       <span
-        className={`absolute top-1 left-1 rounded-full bg-white shadow-md transition-transform ${category ? "size-10" : "size-9"} ${
-          on ? (category ? "translate-x-9" : "translate-x-8") : "translate-x-0"
+        className={`size-5 rounded-full bg-[#faf7f2] shadow-sm transition-transform ${
+          on ? "translate-x-5" : "translate-x-0"
         }`}
       />
     </span>
