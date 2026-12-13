@@ -2,10 +2,11 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { roleLabel } from "@/lib/roles";
 import { clearSession, parseSession, readSessionRaw, subscribeSession } from "@/lib/session";
+import { ProfileSheet } from "@/components/profile-sheet";
 
 type MenuBox = { top: number; left: number; width: number };
 
@@ -22,6 +23,7 @@ export function SignOutButton({
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const [open, setOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [box, setBox] = useState<MenuBox | null>(null);
   const [leaving, setLeaving] = useState(false);
   const raw = useSyncExternalStore(subscribeSession, () => readSessionRaw() ?? "", () => "pending");
@@ -34,8 +36,8 @@ export function SignOutButton({
     const node = buttonRef.current;
     if (!node) return;
     const rect = node.getBoundingClientRect();
-    const width = Math.max(rect.width, 176);
-    const menuHeight = 52;
+    const width = Math.max(rect.width, 196);
+    const menuHeight = 104;
     const openUp = rect.bottom + menuHeight + 16 > window.innerHeight;
     const left = compact ? rect.left : Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8);
     setBox({
@@ -95,6 +97,34 @@ export function SignOutButton({
                     : "dashboard-user-menu fixed z-[80] rounded-2xl border border-[var(--dash-card-border)] bg-white p-1.5 shadow-lg"
             }
           >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                setProfileOpen(true);
+              }}
+              className={
+                auth
+                  ? "auth-user-menu-item"
+                  : kds
+                    ? "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-[#faf7f2] transition hover:bg-white/10"
+                    : compact
+                      ? "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-slate-100 transition hover:bg-white/10"
+                      : "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-[var(--ink)] transition hover:bg-[var(--cream)]"
+              }
+            >
+              <User className="size-4 opacity-80" />
+              O meu perfil
+            </button>
+            <div
+              role="separator"
+              className={
+                auth || kds || compact
+                  ? "my-1 h-px bg-white/10"
+                  : "my-1 h-px bg-[var(--dash-card-border)]"
+              }
+            />
             <button
               type="button"
               role="menuitem"
@@ -185,6 +215,7 @@ export function SignOutButton({
         />
       </button>
       {menu}
+      <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
     </div>
   );
 }
