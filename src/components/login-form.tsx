@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { canAccess, homeFor, isRole, type Role } from "@/lib/roles";
 import { writeSession } from "@/lib/session";
-import { Button, Field, controlClass } from "@/components/form-kit";
+import { AuthCard } from "@/components/auth-card";
+import { PasswordField } from "@/components/auth-fields";
 import { useErrorToast } from "@/lib/toast";
 
 type LoginResponse = {
@@ -54,34 +55,45 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={(event) => void onSubmit(event)} className="w-full max-w-sm space-y-4 rounded-3xl border border-white/10 bg-[#101826] p-6">
-      <div>
-        <p className="text-xs uppercase tracking-[0.16em] text-emerald-400">QR Menu</p>
-        <h1 className="mt-2 text-2xl font-semibold">Entrar</h1>
-      </div>
-      <Field label="Email">
-        <input className={controlClass} type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
-      </Field>
-      <Field label="Palavra-passe">
-        <input className={controlClass} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-      </Field>
-      {error ? (
-        <p role="alert" className="text-sm text-red-300">
-          {error}
-        </p>
-      ) : null}
-      <Button type="submit" className="w-full" disabled={sending}>
-        {sending ? "A entrar…" : "Entrar"}
-      </Button>
-      <Link href="/login/repor" className="block text-center text-sm text-slate-400 hover:text-white">
-        Esqueci a palavra-passe
-      </Link>
-      <Link href="/login/repor" className="block text-center text-sm text-emerald-300 hover:text-emerald-200">
-        Recebi um convite
-      </Link>
-      <Link href="/registar" className="block text-center text-sm text-emerald-300 hover:text-emerald-200">
-        Criar conta
-      </Link>
-    </form>
+    <AuthCard title="Entrar">
+      <form onSubmit={(event) => void onSubmit(event)} className="grid gap-4">
+        <label className="auth-field">
+          Email
+          <input
+            className="auth-input"
+            type="email"
+            autoComplete="username"
+            placeholder="nome@restaurante.pt"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+        </label>
+        <PasswordField
+          label="Palavra-passe"
+          autoComplete="current-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          required
+          aside={<Link href="/login/repor">Esqueci a palavra-passe</Link>}
+        />
+        {error ? (
+          <p role="alert" className="auth-alert">
+            {error}
+          </p>
+        ) : null}
+        <button type="submit" className="auth-submit" disabled={sending} aria-busy={sending}>
+          {sending ? "A entrar…" : "Entrar"}
+        </button>
+        <div className="auth-foot">
+          <p>
+            Ainda não tens conta? <Link href="/registar">Criar restaurante</Link>
+          </p>
+          <p>
+            <Link href="/login/repor">Recebi um convite de equipa</Link>
+          </p>
+        </div>
+      </form>
+    </AuthCard>
   );
 }
