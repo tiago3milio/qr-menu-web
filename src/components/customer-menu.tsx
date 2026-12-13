@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Leaf, Search, ShoppingBag, WheatOff, X } from "lucide-react";
@@ -20,7 +20,12 @@ import { type MenuCategory, type MenuItem, type PublicMenu, type PublicOrder } f
 import { Button } from "@/components/form-kit";
 import { Badge, CategoryTab, DishArt, QuantityControl } from "@/components/menu/dish-row";
 import { OrderTracker } from "@/components/menu/order-tracker";
+import { EstablishmentLogo } from "@/components/establishment-logo";
 import { ThemeSwitch, useMenuTheme } from "@/components/menu/theme";
+
+function brandHex(value: string | null | undefined, fallback: string) {
+  return value && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+}
 
 type CartLine = { item: MenuItem; quantity: number; notes: string };
 type ServerCartLine = {
@@ -377,6 +382,19 @@ export function CustomerMenu() {
       .filter((category) => category.items.length > 0);
   }, [activeCategory, glutenFreeOnly, visibleMenu, query, veganOnly]);
 
+  const dishCount = useMemo(
+    () => visibleMenu?.categories.reduce((sum, category) => sum + category.items.length, 0) ?? 0,
+    [visibleMenu],
+  );
+  const menuIsEmpty = dishCount === 0;
+  const hasActiveFilters = Boolean(query.trim()) || veganOnly || glutenFreeOnly;
+  const menuPrimary = brandHex(visibleMenu?.restaurant.primaryColor, "#1f3d32");
+  const menuAccent = brandHex(visibleMenu?.restaurant.accentColor, "#10b981");
+  const menuThemeStyle = {
+    "--menu-primary": menuPrimary,
+    "--menu-accent": menuAccent,
+  } as CSSProperties;
+
   const lines = Object.values(cart).filter((line) => {
     for (const category of visibleMenu?.categories ?? []) {
       const item = category.items.find((entry) => entry.id === line.item.id);
@@ -490,65 +508,91 @@ export function CustomerMenu() {
   }
 
   return (
-    <div suppressHydrationWarning className={`${dark ? "dark bg-[#070b14] scheme-dark" : "bg-neutral-100 scheme-light md:bg-neutral-200"} min-h-screen md:flex md:items-center md:justify-center md:py-8`}>
-      <main className="relative mx-auto flex min-h-screen w-full max-w-md flex-col bg-white text-black md:min-h-[844px] md:overflow-hidden md:rounded-[2rem] md:border md:border-gray-200 md:shadow-2xl dark:bg-[#0c121c] dark:text-white dark:md:border-white/10">
+    <div
+      suppressHydrationWarning
+      className={`${dark ? "dark bg-[#070b14] scheme-dark" : "bg-[#f5f0e6] scheme-light"} min-h-screen md:flex md:flex-col md:items-center md:justify-center md:py-8`}
+    >
+      <main
+        style={{ ...menuThemeStyle, borderTopColor: menuAccent }}
+        className="relative mx-auto flex min-h-screen w-full max-w-md flex-col border-t-4 bg-white text-black md:min-h-[844px] md:overflow-hidden md:rounded-[2rem] md:border md:border-gray-200 md:shadow-2xl dark:bg-[#0c121c] dark:text-white dark:md:border-white/10"
+      >
         <header className="px-4 pb-3 pt-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              {visibleMenu?.restaurant.logoUrl ? (
-                <div
-                  role="img"
-                  aria-label={`Logótipo de ${visibleMenu.restaurant.name}`}
-                  className="size-10 shrink-0 rounded-full bg-cover bg-center"
-                  style={{ backgroundImage: `url("${visibleMenu.restaurant.logoUrl}")` }}
+              {visibleMenu ? (
+                <EstablishmentLogo
+                  name={visibleMenu.restaurant.name}
+                  logoUrl={visibleMenu.restaurant.logoUrl}
+                  size="md"
+                  rounded="full"
+                  primaryColor={menuPrimary}
                 />
               ) : null}
-              <div>
+              <div className="min-w-0">
                 <h1 className="text-xl font-semibold">{visibleMenu?.restaurant.name ?? "A abrir o menu…"}</h1>
-                <p className="text-sm text-gray-500">
-                  {shownTable ? `Mesa ${shownTable}` : "QR da mesa"}
-                  {visibleMenu?.restaurant.openingHours ? ` · ${visibleMenu.restaurant.openingHours}` : ""}
-                </p>
+                {shownTable ? (
+                  <span
+                    className="mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                    style={{
+                      color: menuPrimary,
+                      backgroundColor: `color-mix(in srgb, ${menuAccent} 22%, white)`,
+                    }}
+                  >
+                    Mesa {shownTable}
+                  </span>
+                ) : visibleMenu?.restaurant.openingHours ? (
+                  <p className="mt-0.5 text-sm text-gray-500">Horário: {visibleMenu.restaurant.openingHours}</p>
+                ) : null}
               </div>
             </div>
             <div className="flex items-center gap-2">
               <ThemeSwitch choice={themeChoice} onChange={setThemeChoice} />
-              <div className="grid size-9 place-items-center rounded-full bg-gray-100 text-black dark:bg-white/10 dark:text-white">
+              <div
+                className="grid size-9 place-items-center rounded-full text-white dark:bg-white/10 dark:text-white"
+                style={{ backgroundColor: menuPrimary }}
+              >
                 <ShoppingBag className="size-4" />
                 {count > 0 ? <span className="sr-only">{count} itens no pedido</span> : null}
               </div>
             </div>
           </div>
-          <label className="mt-3 flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-2 dark:border-white/10 dark:bg-white/5">
-            <Search className="size-4 text-gray-400" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Procurar prato"
-              className="w-full bg-transparent text-sm text-black outline-none placeholder:text-gray-400 dark:text-white"
-            />
-          </label>
+          {visibleMenu && !menuIsEmpty ? (
+            <label className="mt-3 flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-2 dark:border-white/10 dark:bg-white/5">
+              <Search className="size-4 text-gray-400" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Procurar prato"
+                className="w-full bg-transparent text-sm text-black outline-none placeholder:text-gray-400 dark:text-white"
+              />
+            </label>
+          ) : null}
         </header>
 
-        {visibleMenu ? (
+        {visibleMenu && !menuIsEmpty ? (
           <nav className="sticky top-0 z-20 border-b border-gray-100 bg-white/95 backdrop-blur dark:border-white/10 dark:bg-[#0c121c]/95">
             <div className="flex overflow-x-auto px-2">
               {menuCategories.length > 1 ? (
-                <CategoryTab active={activeCategory === "all"} onClick={() => setCategoryId("all")}>
+                <CategoryTab themed active={activeCategory === "all"} onClick={() => setCategoryId("all")}>
                   Todas
                 </CategoryTab>
               ) : null}
               {menuCategories.map((category) => (
-                <CategoryTab key={category.id} active={activeCategory === category.id} onClick={() => setCategoryId(category.id)}>
+                <CategoryTab
+                  key={category.id}
+                  themed
+                  active={activeCategory === category.id}
+                  onClick={() => setCategoryId(category.id)}
+                >
                   {category.name}
                 </CategoryTab>
               ))}
               <span className="mx-1 w-px shrink-0 self-stretch bg-gray-200 dark:bg-white/10" aria-hidden />
-              <CategoryTab active={veganOnly} pressed={veganOnly} onClick={() => setVeganOnly((value) => !value)}>
+              <CategoryTab themed active={veganOnly} pressed={veganOnly} onClick={() => setVeganOnly((value) => !value)}>
                 <Leaf className="size-3.5" />
                 Vegetariano
               </CategoryTab>
-              <CategoryTab active={glutenFreeOnly} pressed={glutenFreeOnly} onClick={() => setGlutenFreeOnly((value) => !value)}>
+              <CategoryTab themed active={glutenFreeOnly} pressed={glutenFreeOnly} onClick={() => setGlutenFreeOnly((value) => !value)}>
                 <WheatOff className="size-3.5" />
                 Sem glúten
               </CategoryTab>
@@ -569,7 +613,15 @@ export function CustomerMenu() {
             </div>
           ) : null}
           {!visibleMenu && !error ? <div className="mx-4 mt-4 h-28 animate-pulse rounded-2xl bg-gray-100 dark:bg-white/5" /> : null}
-          {visibleMenu && categories.length === 0 ? <p className="px-4 py-6 text-sm text-gray-500">Nenhum prato corresponde à pesquisa.</p> : null}
+          {visibleMenu && menuIsEmpty ? (
+            <div className="px-6 py-16 text-center">
+              <p className="text-lg font-semibold text-black dark:text-white">A ementa deste restaurante está a ser preparada.</p>
+              <p className="mt-2 text-sm text-gray-500">Volta em breve — os pratos aparecem aqui assim que o gestor publicar a ementa.</p>
+            </div>
+          ) : null}
+          {visibleMenu && !menuIsEmpty && hasActiveFilters && categories.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-gray-500">Nenhum prato corresponde à pesquisa.</p>
+          ) : null}
           {categories.map((category) => (
             <section key={category.id}>
               <div className="flex items-baseline justify-between gap-3 px-4 pb-1 pt-4">
@@ -597,7 +649,9 @@ export function CustomerMenu() {
                         <button type="button" className="min-w-0 text-left" onClick={() => setDetail({ category, item })}>
                           <h3 className="font-semibold leading-snug text-black dark:text-white">{item.name}</h3>
                         </button>
-                        <p className="shrink-0 text-sm font-semibold text-black dark:text-white">{money(item.price)}</p>
+                        <p className="shrink-0 text-sm font-semibold text-[var(--menu-primary,#1f3d32)] dark:text-white">
+                          {money(item.price)}
+                        </p>
                       </div>
                       {item.description ? <p className="mt-1 line-clamp-2 text-sm leading-snug text-gray-500">{item.description}</p> : null}
                       {item.isVegan || item.isGlutenFree || unavailable || item.availability === "low" ? (
@@ -610,6 +664,7 @@ export function CustomerMenu() {
                       ) : null}
                       <div className="mt-auto flex justify-end pt-2">
                         <QuantityControl
+                          themed
                           quantity={unavailable ? 0 : quantity}
                           disabled={unavailable || !ordering}
                           onAdd={() => setQuantity(category, item, quantity + 1)}
@@ -629,7 +684,8 @@ export function CustomerMenu() {
             <button
               type="button"
               onClick={() => setCheckoutOpen(true)}
-              className="flex w-full items-center justify-between gap-3 rounded-full bg-black px-4 py-3 text-left text-sm font-semibold text-white dark:bg-white dark:text-black"
+              className="flex w-full items-center justify-between gap-3 rounded-full px-4 py-3 text-left text-sm font-semibold text-white dark:bg-white dark:text-black"
+              style={{ backgroundColor: menuPrimary }}
             >
               <span>
                 {count} {count === 1 ? "item" : "itens"}
@@ -651,7 +707,13 @@ export function CustomerMenu() {
                   <h2 id="checkout-title" className="text-lg font-semibold">
                     Pedido
                   </h2>
-                  <p className="text-sm text-gray-500">{shownTable ? `Mesa ${shownTable}` : "QR da mesa"}</p>
+                  <p className="text-sm text-gray-500">
+                    {shownTable
+                      ? `Mesa ${shownTable}`
+                      : visibleMenu?.restaurant.openingHours
+                        ? `Horário: ${visibleMenu.restaurant.openingHours}`
+                        : null}
+                  </p>
                 </div>
                 <button type="button" aria-label="Fechar" onClick={() => setCheckoutOpen(false)} className="grid size-9 place-items-center rounded-full bg-gray-100 dark:bg-white/5">
                   <X className="size-4" />
@@ -767,7 +829,7 @@ export function CustomerMenu() {
                   <X className="size-4" />
                 </button>
               </div>
-              <p className="font-semibold text-black dark:text-emerald-300">{money(detail.item.price)}</p>
+              <p className="font-semibold text-[var(--menu-primary,#1f3d32)] dark:text-emerald-300">{money(detail.item.price)}</p>
               {(detail.item.suggestions ?? []).length > 0 ? (
                 <ul className="space-y-2">
                   {detail.item.suggestions?.map((suggestion) => (
@@ -801,6 +863,9 @@ export function CustomerMenu() {
           </div>
         ) : null}
       </main>
+      <p className="hidden px-4 pb-2 pt-4 text-center text-xs text-[#3d5246] md:block dark:text-white/45">
+        Ementa digital por QR Menu
+      </p>
     </div>
   );
 }

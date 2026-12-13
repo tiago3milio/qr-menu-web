@@ -27,15 +27,20 @@ export function QuantityControl({
   disabled,
   onAdd,
   onRemove,
+  themed = false,
 }: {
   quantity: number;
   disabled: boolean;
   onAdd: () => void;
   onRemove: () => void;
+  themed?: boolean;
 }) {
   const open = quantity > 0;
+  const shell = themed
+    ? "bg-[color-mix(in_srgb,var(--menu-accent,#10b981)_18%,white)] text-[var(--menu-primary,#1f3d32)] dark:bg-[color-mix(in_srgb,var(--menu-accent,#10b981)_22%,transparent)] dark:text-white"
+    : "bg-gray-100 text-black dark:bg-white/10 dark:text-white";
   return (
-    <div className={`flex h-8 items-center overflow-hidden rounded-full bg-gray-100 text-black transition-[width] duration-200 ease-out dark:bg-white/10 dark:text-white ${open ? "w-[5.5rem]" : "w-8"}`}>
+    <div className={`flex h-8 items-center overflow-hidden rounded-full transition-[width] duration-200 ease-out ${shell} ${open ? "w-[5.5rem]" : "w-8"}`}>
       {open ? (
         <>
           <button type="button" aria-label="Diminuir" onClick={onRemove} className="grid size-8 shrink-0 place-items-center">
@@ -60,18 +65,23 @@ export function CategoryTab({
   onClick,
   pressed,
   children,
+  themed = false,
 }: {
   active: boolean;
   onClick: () => void;
   pressed?: boolean;
   children: ReactNode;
+  themed?: boolean;
 }) {
+  const activeClass = themed
+    ? "border-[var(--menu-primary,#1f3d32)] text-[var(--menu-primary,#1f3d32)] dark:border-[var(--menu-accent,#10b981)] dark:text-white"
+    : "border-black text-black dark:border-white dark:text-white";
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={pressed}
-      className={`shrink-0 whitespace-nowrap border-b-2 px-3 py-3 text-sm ${active ? "border-black text-black dark:border-white dark:text-white" : "border-transparent text-gray-500"}`}
+      className={`shrink-0 whitespace-nowrap border-b-2 px-3 py-3 text-sm ${active ? activeClass : "border-transparent text-gray-500"}`}
     >
       <span className={`inline-flex items-center gap-1 ${active ? "font-bold" : "font-medium"}`}>{children}</span>
     </button>
