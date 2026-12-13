@@ -21,15 +21,15 @@ export function Toaster({ ...props }: ToasterProps) {
       toastOptions={{
         classNames: {
           toast:
-            "!rounded-2xl !border !border-[rgba(31,61,50,0.16)] !bg-[#faf7f2] !text-[#122b22] !shadow-[0_14px_34px_rgba(18,43,34,0.16)] !px-4 !py-3 !text-sm !font-medium",
-          title: "!text-[#122b22] !font-medium",
-          description: "!text-[#3d5246] !text-xs",
+            "rounded-2xl! border! border-[rgba(31,61,50,0.16)]! bg-[#faf7f2]! text-[#122b22]! shadow-[0_14px_34px_rgba(18,43,34,0.16)]! px-4! py-3! text-sm! font-medium!",
+          title: "text-[#122b22]! font-medium!",
+          description: "text-[#3d5246]! text-xs!",
           closeButton:
-            "!border !border-[rgba(31,61,50,0.14)] !bg-white !text-[#3d5246] hover:!bg-[#f5f0e6] hover:!text-[#122b22]",
-          success: "!border-l-4 !border-l-emerald-600",
-          error: "!border-l-4 !border-l-rose-600",
-          info: "!border-l-4 !border-l-[#1f3d32]",
-          warning: "!border-l-4 !border-l-amber-500",
+            "border! border-[rgba(31,61,50,0.14)]! bg-white! text-[#3d5246]! hover:bg-[#f5f0e6]! hover:text-[#122b22]!",
+          success: "border-l-4! border-l-emerald-600!",
+          error: "border-l-4! border-l-rose-600!",
+          info: "border-l-4! border-l-[#1f3d32]!",
+          warning: "border-l-4! border-l-amber-500!",
         },
       }}
       {...props}

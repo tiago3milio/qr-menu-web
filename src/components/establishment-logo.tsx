@@ -41,7 +41,7 @@ export function EstablishmentLogo({
   const fallbackBg =
     tone === "dark"
       ? "bg-[rgba(244,247,242,0.12)] text-[#f4f7f2]"
-      : "bg-[rgba(31,61,50,0.08)] text-[var(--forest,#1f3d32)]";
+      : "bg-[rgba(31,61,50,0.08)] text-[#1f3d32]";
   const label = name.trim() ? `Logótipo de ${name.trim()}` : "Logótipo do estabelecimento";
 
   if (src && !broken) {

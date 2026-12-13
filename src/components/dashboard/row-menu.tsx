@@ -22,7 +22,7 @@ const actionToneDark = {
 
 const actionToneDashboard = {
   sky: "text-sky-800 data-[highlighted]:bg-sky-50 data-[highlighted]:text-sky-900",
-  slate: "text-[var(--ink)] data-[highlighted]:bg-[var(--cream)] data-[highlighted]:text-[var(--ink)]",
+  slate: "text-(--ink) data-[highlighted]:bg-(--cream) data-[highlighted]:text-(--ink)",
   emerald: "text-emerald-800 data-[highlighted]:bg-emerald-50 data-[highlighted]:text-emerald-900",
   amber: "text-amber-900 data-[highlighted]:bg-amber-50 data-[highlighted]:text-amber-950",
   violet: "text-violet-800 data-[highlighted]:bg-violet-50 data-[highlighted]:text-violet-900",
@@ -57,7 +57,7 @@ export function MenuAction({
 
 export function MenuDivider({ variant = "dark" }: { variant?: "dashboard" | "dark" }) {
   return (
-    <DropdownMenuSeparator className={variant === "dashboard" ? "bg-[var(--dash-card-border)]" : "bg-white/10"} />
+    <DropdownMenuSeparator className={variant === "dashboard" ? "bg-(--dash-card-border)" : "bg-white/10"} />
   );
 }
 
@@ -72,13 +72,13 @@ export function RowMenu({
 }) {
   const triggerClass =
     variant === "dashboard"
-      ? "text-[var(--ink-soft)] hover:bg-[rgba(31,61,50,0.06)] hover:text-[var(--ink)]"
+      ? "text-(--ink-soft) hover:bg-[rgba(31,61,50,0.06)] hover:text-(--ink)"
       : "text-slate-400 hover:bg-white/5 hover:text-slate-100";
   const menuClass =
     variant === "dashboard"
-      ? "w-48 border-[var(--dash-card-border)] bg-white p-1.5 text-[var(--ink)] shadow-lg ring-1 ring-[var(--dash-card-border)]"
+      ? "w-48 border-(--dash-card-border) bg-white p-1.5 text-(--ink) shadow-lg ring-1 ring-(--dash-card-border)"
       : "w-48 border-white/10 bg-[#162033] p-1.5 text-slate-100 shadow-xl ring-1 ring-white/10";
-  const spinnerBorder = variant === "dashboard" ? "border-[var(--ink-soft)]" : "border-slate-400";
+  const spinnerBorder = variant === "dashboard" ? "border-(--ink-soft)" : "border-slate-400";
 
   return (
     <DropdownMenu>
@@ -88,7 +88,7 @@ export function RowMenu({
           variant="ghost"
           size="icon-sm"
           disabled={busy}
-          aria-label="Mostrar opções"
+          aria-label="Mostrar opÃ§Ãµes"
           className={triggerClass}
         >
           {busy ? (

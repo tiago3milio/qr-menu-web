@@ -20,7 +20,7 @@ type BillingSnapshot = {
 };
 
 const STATUS_META = {
-  NONE: { label: "Sem subscrição", tone: "slate" as const },
+  NONE: { label: "Sem subscriÃ§Ã£o", tone: "slate" as const },
   INCOMPLETE: { label: "Por concluir", tone: "sky" as const },
   ACTIVE: { label: "Ativa", tone: "emerald" as const },
   PAST_DUE: { label: "Em atraso", tone: "amber" as const },
@@ -30,7 +30,7 @@ const STATUS_META = {
 const PLAN_BENEFITS = [
   "Ementa e QR por mesa",
   "Pedidos em tempo real na cozinha",
-  "Equipa com funções gestor e cozinha",
+  "Equipa com funÃ§Ãµes gestor e cozinha",
   "Suporte por email",
 ];
 
@@ -47,7 +47,7 @@ export function BillingPanel() {
     billingQuery.error instanceof ApiError
       ? billingQuery.error.message
       : billingQuery.error
-        ? "Não foi possível ler a faturação."
+        ? "NÃ£o foi possÃ­vel ler a faturaÃ§Ã£o."
         : null,
   );
   useEffect(() => {
@@ -59,7 +59,7 @@ export function BillingPanel() {
         if (!cancelled) await queryClient.invalidateQueries({ queryKey: queryKeys.billing });
       } catch (reason) {
         if (!cancelled && confirming) {
-          notifyError(reason instanceof ApiError ? reason.message : "Não foi possível confirmar a subscrição.");
+          notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel confirmar a subscriÃ§Ã£o.");
         }
       }
     })();
@@ -74,7 +74,7 @@ export function BillingPanel() {
       const result = await api<{ url: string }>("/api/billing/checkout", { method: "POST" });
       window.location.assign(result.url);
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível abrir o pagamento.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel abrir o pagamento.");
       setBusy(false);
     }
   }
@@ -85,7 +85,7 @@ export function BillingPanel() {
       const result = await api<{ url: string }>("/api/billing/portal", { method: "POST" });
       window.location.assign(result.url);
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível abrir o portal.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel abrir o portal.");
       setBusy(false);
     }
   }
@@ -103,8 +103,8 @@ export function BillingPanel() {
     return (
       <EmptyState
         icon={CreditCard}
-        title="Faturação indisponível"
-        description="Não foi possível ler o estado da subscrição."
+        title="FaturaÃ§Ã£o indisponÃ­vel"
+        description="NÃ£o foi possÃ­vel ler o estado da subscriÃ§Ã£o."
       />
     );
   }
@@ -113,7 +113,7 @@ export function BillingPanel() {
   const managed = snapshot.stripeLinked && (snapshot.subscriptionStatus === "ACTIVE" || snapshot.subscriptionStatus === "PAST_DUE");
   const plans = snapshot.plans.length
     ? snapshot.plans
-    : [{ code: "ESSENCIAL", name: "Plano mensal", description: "Acesso completo à plataforma", monthlyAmount: "0" }];
+    : [{ code: "ESSENCIAL", name: "Plano mensal", description: "Acesso completo Ã  plataforma", monthlyAmount: "0" }];
 
   return (
     <div className="space-y-4">
@@ -122,10 +122,10 @@ export function BillingPanel() {
       ) : null}
 
       <article className="dashboard-card rounded-xl p-4">
-        <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--ink-soft)]">Estado do pagamento</p>
+        <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-(--ink-soft)">Estado do pagamento</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-          <span className="text-sm text-[var(--ink-soft)]">{snapshot.plan || "Plano mensal"}</span>
+          <span className="text-sm text-(--ink-soft)">{snapshot.plan || "Plano mensal"}</span>
         </div>
       </article>
 
@@ -133,27 +133,27 @@ export function BillingPanel() {
         <article key={plan.code} className="dashboard-card rounded-2xl p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-[var(--ink)]">{plan.name}</p>
-              <p className="mt-1 text-xs text-[var(--ink-soft)]">{plan.description}</p>
-              <p className="mt-3 text-2xl font-semibold tabular-nums text-[var(--ink)]">
+              <p className="text-sm font-semibold text-(--ink)">{plan.name}</p>
+              <p className="mt-1 text-xs text-(--ink-soft)">{plan.description}</p>
+              <p className="mt-3 text-2xl font-semibold tabular-nums text-(--ink)">
                 {money(plan.monthlyAmount)}
-                <span className="text-sm font-normal text-[var(--ink-soft)]"> / mês</span>
+                <span className="text-sm font-normal text-(--ink-soft)"> / mÃªs</span>
               </p>
             </div>
             {managed ? (
               <button type="button" className="dashboard-btn-secondary text-sm" disabled={busy} onClick={() => void portal()}>
-                <SubmitLabel loading={busy} idle="Gerir faturação" busy="A abrir…" />
+                <SubmitLabel loading={busy} idle="Gerir faturaÃ§Ã£o" busy="A abrirâ€¦" />
               </button>
             ) : (
               <button type="button" className="dashboard-btn-forest text-sm" disabled={busy} onClick={() => void subscribe()}>
-                <SubmitLabel loading={busy} idle="Subscrever plano" busy="A abrir o Stripe…" />
+                <SubmitLabel loading={busy} idle="Subscrever plano" busy="A abrir o Stripeâ€¦" />
               </button>
             )}
           </div>
           <ul className="mt-5 grid gap-2 sm:grid-cols-2">
             {PLAN_BENEFITS.map((line) => (
-              <li key={line} className="flex items-start gap-2 text-sm text-[var(--ink-soft)]">
-                <Check className="mt-0.5 size-4 shrink-0 text-[var(--forest)]" aria-hidden />
+              <li key={line} className="flex items-start gap-2 text-sm text-(--ink-soft)">
+                <Check className="mt-0.5 size-4 shrink-0 text-(--forest)" aria-hidden />
                 {line}
               </li>
             ))}
@@ -170,7 +170,7 @@ function subscribeBillingNotice() {
 
 function readBillingNotice() {
   const billing = new URLSearchParams(window.location.search).get("billing");
-  if (billing === "success") return "Pagamento confirmado. A subscrição fica ativa quando o Stripe a aceita.";
+  if (billing === "success") return "Pagamento confirmado. A subscriÃ§Ã£o fica ativa quando o Stripe a aceita.";
   if (billing === "cancel") return "O pagamento foi cancelado.";
   return "";
 }

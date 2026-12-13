@@ -91,10 +91,10 @@ export function SignOutButton({
               auth
                 ? "auth-user-menu"
                 : kds
-                  ? "fixed z-[80] rounded-2xl border border-white/15 bg-[#18352a] p-1.5 text-[#faf7f2] shadow-2xl"
+                  ? "fixed z-80 rounded-2xl border border-white/15 bg-[#18352a] p-1.5 text-[#faf7f2] shadow-2xl"
                   : compact
-                    ? "fixed z-[80] rounded-2xl border border-white/10 bg-[#162033] p-1.5 text-slate-100 shadow-xl"
-                    : "dashboard-user-menu fixed z-[80] rounded-2xl border border-[rgba(31,61,50,0.14)] bg-white p-1.5 text-[#122b22] shadow-lg"
+                    ? "fixed z-80 rounded-2xl border border-white/10 bg-[#162033] p-1.5 text-slate-100 shadow-xl"
+                    : "dashboard-user-menu fixed z-80 rounded-2xl border border-[rgba(31,61,50,0.14)] bg-white p-1.5 text-[#122b22] shadow-lg"
             }
           >
             <button
@@ -141,7 +141,7 @@ export function SignOutButton({
               }
             >
               <LogOut className="size-4" />
-              {leaving ? "A sair…" : "Sair"}
+              {leaving ? "A sairâ€¦" : "Sair"}
             </button>
           </div>,
           document.body,
@@ -154,7 +154,7 @@ export function SignOutButton({
       ? "flex max-w-56 items-center gap-2.5 rounded-2xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-left text-[#faf7f2] backdrop-blur-sm transition hover:bg-white/15"
       : compact
         ? "flex w-full items-center gap-2 rounded-2xl px-2 py-2 text-left transition hover:bg-white/5"
-        : "flex max-w-56 items-center gap-2 rounded-2xl border border-[var(--dash-card-border)] bg-white px-2 py-1.5 text-left shadow-sm transition hover:bg-[var(--cream)]";
+        : "flex max-w-56 items-center gap-2 rounded-2xl border border-(--dash-card-border) bg-white px-2 py-1.5 text-left shadow-sm transition hover:bg-(--cream)";
 
   return (
     <div ref={rootRef} className="relative">
@@ -173,7 +173,7 @@ export function SignOutButton({
               ? "auth-user-avatar"
               : kds
                 ? "grid size-8 shrink-0 place-items-center rounded-full bg-emerald-400/20 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-300/25"
-                : "grid size-8 shrink-0 place-items-center rounded-full bg-[rgba(31,61,50,0.08)] text-xs font-semibold text-[var(--forest)]"
+                : "grid size-8 shrink-0 place-items-center rounded-full bg-[rgba(31,61,50,0.08)] text-xs font-semibold text-(--forest)"
           }
         >
           {initial}
@@ -185,7 +185,7 @@ export function SignOutButton({
                 ? "auth-user-name"
                 : kds
                   ? "block truncate text-sm font-medium text-[#faf7f2]"
-                  : "block truncate text-sm text-[var(--ink)]"
+                  : "block truncate text-sm text-(--ink)"
             }
           >
             {name}
@@ -197,7 +197,7 @@ export function SignOutButton({
                   ? "auth-user-role"
                   : kds
                     ? "block truncate text-xs text-[#faf7f2]/70"
-                    : "block truncate text-xs text-[var(--ink-soft)]"
+                    : "block truncate text-xs text-(--ink-soft)"
               }
             >
               {role}
@@ -210,7 +210,7 @@ export function SignOutButton({
               ? `auth-user-chevron size-4 transition ${open ? "rotate-180" : ""}`
               : kds
                 ? `size-4 shrink-0 text-[#faf7f2]/70 transition ${open ? "rotate-180" : ""}`
-                : `size-4 shrink-0 text-[var(--ink-soft)] transition ${open ? "rotate-180" : ""}`
+                : `size-4 shrink-0 text-(--ink-soft) transition ${open ? "rotate-180" : ""}`
           }
         />
       </button>

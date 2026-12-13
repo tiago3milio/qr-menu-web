@@ -105,17 +105,17 @@ const ACTION_LABEL: Record<string, string> = {
   USER_DELETED: "Conta eliminada",
   USER_SUSPENDED: "Conta suspensa",
   USER_REACTIVATED: "Conta reativada",
-  IMPERSONATION_STARTED: "Sessão de apoio iniciada",
-  IMPERSONATION_ENDED: "Sessão de apoio terminada",
-  SETTINGS_UPDATED: "Definições globais",
+  IMPERSONATION_STARTED: "SessÃ£o de apoio iniciada",
+  IMPERSONATION_ENDED: "SessÃ£o de apoio terminada",
+  SETTINGS_UPDATED: "DefiniÃ§Ãµes globais",
 };
 
 const TIMEZONES = ["Europe/Lisbon", "Atlantic/Azores", "Atlantic/Madeira", "Europe/London", "Europe/Madrid", "Europe/Paris", "UTC"];
 const LANGUAGES = [
-  { code: "pt", label: "Português" },
+  { code: "pt", label: "PortuguÃªs" },
   { code: "en", label: "English" },
-  { code: "es", label: "Español" },
-  { code: "fr", label: "Français" },
+  { code: "es", label: "EspaÃ±ol" },
+  { code: "fr", label: "FranÃ§ais" },
 ] as const;
 
 type UserDraft = {
@@ -175,7 +175,7 @@ export function PlatformUsers() {
         notifySuccess(active ? "Conta reativada." : "Conta suspensa.");
         await queryClient.invalidateQueries({ queryKey: ["platform-users"] });
       } catch (reason) {
-        notifyError(reason instanceof ApiError ? reason.message : "Não foi possível alterar a conta.");
+        notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel alterar a conta.");
       } finally {
         setBusyId(null);
       }
@@ -189,7 +189,7 @@ export function PlatformUsers() {
         const account = await startImpersonation(userId);
         router.push(homeFor(account.role));
       } catch (reason) {
-        notifyError(reason instanceof ApiError ? reason.message : "Não foi possível entrar nesta conta.");
+        notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel entrar nesta conta.");
       }
     },
     [router],
@@ -239,7 +239,7 @@ export function PlatformUsers() {
       setDraft(null);
       await queryClient.invalidateQueries({ queryKey: ["platform-users"] });
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível gravar a conta.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel gravar a conta.");
     } finally {
       setSaving(false);
     }
@@ -254,7 +254,7 @@ export function PlatformUsers() {
       notifySuccess("Conta eliminada.");
       await queryClient.invalidateQueries({ queryKey: ["platform-users"] });
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível eliminar a conta.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel eliminar a conta.");
     } finally {
       setBusyId(null);
     }
@@ -267,12 +267,12 @@ export function PlatformUsers() {
         cells: {
           conta: (
             <div>
-              <p className="font-semibold text-[var(--ink)]">{user.name}</p>
-              <p className="text-xs text-[var(--ink-soft)]">{user.email}</p>
+              <p className="font-semibold text-(--ink)">{user.name}</p>
+              <p className="text-xs text-(--ink-soft)">{user.email}</p>
             </div>
           ),
-          papel: <span className="text-sm text-[var(--ink)]">{isRole(user.role) ? roleLabel(user.role) : user.role}</span>,
-          restaurante: <span className="text-sm text-[var(--ink-soft)]">{user.restaurant ? user.restaurant.name : "—"}</span>,
+          papel: <span className="text-sm text-(--ink)">{isRole(user.role) ? roleLabel(user.role) : user.role}</span>,
+          restaurante: <span className="text-sm text-(--ink-soft)">{user.restaurant ? user.restaurant.name : "â€”"}</span>,
           estado: <StatusBadge tone={user.active ? "emerald" : "amber"}>{user.active ? "Ativa" : "Suspensa"}</StatusBadge>,
           acoes: (
             <div className="flex justify-end">
@@ -331,7 +331,7 @@ export function PlatformUsers() {
       <DataTableToolbar>
         <div className="relative w-full sm:w-64">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--ink-soft)]"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--ink-soft)"
             aria-hidden
           />
           <input
@@ -355,7 +355,7 @@ export function PlatformUsers() {
           <option value="KITCHEN">Cozinha</option>
         </select>
         {usersQuery.isFetching && !usersQuery.isLoading ? (
-          <span className="text-xs text-[var(--ink-soft)]">A filtrar…</span>
+          <span className="text-xs text-(--ink-soft)">A filtrarâ€¦</span>
         ) : null}
         <button type="button" className="dashboard-btn-forest ml-auto shrink-0 text-sm" onClick={() => setDraft(emptyUser())}>
           <Plus className="size-4" aria-hidden />
@@ -386,16 +386,16 @@ export function PlatformUsers() {
       <Sheet open={draft !== null} onOpenChange={(open) => { if (!open) setDraft(null); }}>
         <SheetContent
           side="right"
-          className="dashboard-drawer flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] !bg-[#faf7f2] p-0 !text-[#122b22] shadow-2xl sm:!max-w-md"
+          className="dashboard-drawer flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] bg-[#faf7f2]! p-0 text-[#122b22]! shadow-2xl sm:max-w-md!"
         >
           {draft ? (
             <form onSubmit={(event) => void saveUser(event)} className="flex h-full flex-col">
               <SheetHeader className="shrink-0 border-b border-[rgba(31,61,50,0.12)] bg-white px-6 py-5 text-left">
-                <SheetTitle className="!text-xl !font-semibold !tracking-tight !text-[#122b22]">
+                <SheetTitle className="text-xl! font-semibold! tracking-tight! text-[#122b22]!">
                   {draft.id ? "Editar conta" : "Nova conta"}
                 </SheetTitle>
-                <SheetDescription className="!text-[#3d5246]">
-                  Contas da plataforma, à parte da equipa de cada restaurante.
+                <SheetDescription className="text-[#3d5246]!">
+                  Contas da plataforma, Ã  parte da equipa de cada restaurante.
                 </SheetDescription>
               </SheetHeader>
               <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
@@ -425,7 +425,7 @@ export function PlatformUsers() {
                     required={!draft.id}
                     minLength={draft.id ? undefined : 10}
                     autoComplete="new-password"
-                    placeholder={draft.id ? "Em branco mantém a atual" : "10 caracteres, com letra e número"}
+                    placeholder={draft.id ? "Em branco mantÃ©m a atual" : "10 caracteres, com letra e nÃºmero"}
                     onChange={(event) => setDraft({ ...draft, password: event.target.value })}
                   />
                 </PlatformField>
@@ -446,7 +446,7 @@ export function PlatformUsers() {
                 </PlatformField>
                 {draft.role === "SUPER_ADMIN" ? (
                   <p className="rounded-xl border border-[rgba(31,61,50,0.12)] bg-white px-3.5 py-2.5 text-xs text-[#3d5246]">
-                    Um super-admin não fica ligado a um restaurante.
+                    Um super-admin nÃ£o fica ligado a um restaurante.
                   </p>
                 ) : (
                   <PlatformField label="Restaurante">
@@ -479,7 +479,7 @@ export function PlatformUsers() {
                   Cancelar
                 </button>
                 <button type="submit" className="dashboard-btn-forest text-sm" disabled={saving}>
-                  <SubmitLabel loading={saving} idle="Guardar" busy="A gravar…" />
+                  <SubmitLabel loading={saving} idle="Guardar" busy="A gravarâ€¦" />
                 </button>
               </SheetFooter>
             </form>
@@ -499,7 +499,7 @@ export function PlatformUsers() {
               <DialogHeader>
                 <DialogTitle>Eliminar {pendingDelete.name}</DialogTitle>
                 <DialogDescription>
-                  A conta {pendingDelete.email} deixa de conseguir entrar. O histórico de auditoria mantém-se.
+                  A conta {pendingDelete.email} deixa de conseguir entrar. O histÃ³rico de auditoria mantÃ©m-se.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -512,7 +512,7 @@ export function PlatformUsers() {
                   disabled={busyId === pendingDelete.id}
                   onClick={() => void removeUser()}
                 >
-                  <SubmitLabel loading={busyId === pendingDelete.id} idle="Eliminar" busy="A eliminar…" />
+                  <SubmitLabel loading={busyId === pendingDelete.id} idle="Eliminar" busy="A eliminarâ€¦" />
                 </button>
               </DialogFooter>
             </>
@@ -537,13 +537,13 @@ export function PlatformConnections() {
         cells: {
           restaurant: (
             <div>
-              <p className="font-semibold text-[var(--ink)]">{row.name ?? "Restaurante desconhecido"}</p>
-              <p className="font-mono text-xs text-[var(--ink-soft)]">{row.slug ? `/m/${row.slug}` : row.restaurantId}</p>
+              <p className="font-semibold text-(--ink)">{row.name ?? "Restaurante desconhecido"}</p>
+              <p className="font-mono text-xs text-(--ink-soft)">{row.slug ? `/m/${row.slug}` : row.restaurantId}</p>
             </div>
           ),
-          kitchen: <span className="tabular-nums text-[var(--ink)]">{row.kitchen}</span>,
-          public: <span className="tabular-nums text-[var(--ink)]">{row.publicClients}</span>,
-          tables: <span className="tabular-nums text-[var(--ink)]">{row.tableClients}</span>,
+          kitchen: <span className="tabular-nums text-(--ink)">{row.kitchen}</span>,
+          public: <span className="tabular-nums text-(--ink)">{row.publicClients}</span>,
+          tables: <span className="tabular-nums text-(--ink)">{row.tableClients}</span>,
         },
       })),
     [connectionsQuery.data?.connections],
@@ -551,21 +551,21 @@ export function PlatformConnections() {
 
   return (
     <section className="space-y-4">
-      <p className="text-sm text-[var(--ink-soft)]">
-        Sockets desta instância da API.
-        {totals ? ` Cozinha ${totals.kitchen} · menu ${totals.publicClients} · mesas ${totals.tableClients}.` : ""}
+      <p className="text-sm text-(--ink-soft)">
+        Sockets desta instÃ¢ncia da API.
+        {totals ? ` Cozinha ${totals.kitchen} Â· menu ${totals.publicClients} Â· mesas ${totals.tableClients}.` : ""}
       </p>
       <DataTable
         columns={[
           { key: "restaurant", header: "Restaurante" },
           { key: "kitchen", header: "Cozinha" },
-          { key: "public", header: "Menu público" },
+          { key: "public", header: "Menu pÃºblico" },
           { key: "tables", header: "Mesas" },
         ]}
         rows={tableRows}
         loading={connectionsQuery.isPending}
-        emptyTitle="Nenhuma ligação aberta"
-        emptyDescription="Quando houver clientes ligados à cozinha, menu ou mesas, aparecem aqui."
+        emptyTitle="Nenhuma ligaÃ§Ã£o aberta"
+        emptyDescription="Quando houver clientes ligados Ã  cozinha, menu ou mesas, aparecem aqui."
       />
     </section>
   );
@@ -581,24 +581,24 @@ export function PlatformAudit() {
       (auditQuery.data?.entries ?? []).map((entry) => ({
         id: entry.id,
         cells: {
-          when: <span className="tabular-nums text-xs text-[var(--ink-soft)]">{new Date(entry.createdAt).toLocaleString("pt-PT")}</span>,
+          when: <span className="tabular-nums text-xs text-(--ink-soft)">{new Date(entry.createdAt).toLocaleString("pt-PT")}</span>,
           action: (
             <div>
-              <p className="font-medium text-[var(--ink)]">{ACTION_LABEL[entry.action] ?? entry.action}</p>
-              <p className="max-w-xs truncate font-mono text-xs text-[var(--ink-soft)]">
+              <p className="font-medium text-(--ink)">{ACTION_LABEL[entry.action] ?? entry.action}</p>
+              <p className="max-w-xs truncate font-mono text-xs text-(--ink-soft)">
                 {entry.payload ? JSON.stringify(entry.payload) : ""}
               </p>
             </div>
           ),
           who: (
             <div>
-              <p className="font-medium text-[var(--ink)]">{entry.actor?.name ?? "Conta removida"}</p>
-              <p className="text-xs text-[var(--ink-soft)]">{entry.actor?.email ?? "—"}</p>
+              <p className="font-medium text-(--ink)">{entry.actor?.name ?? "Conta removida"}</p>
+              <p className="text-xs text-(--ink-soft)">{entry.actor?.email ?? "â€”"}</p>
             </div>
           ),
           target: (
-            <span className="text-xs text-[var(--ink-soft)]">
-              <span className="font-medium text-[var(--ink)]">{entry.targetType}</span>
+            <span className="text-xs text-(--ink-soft)">
+              <span className="font-medium text-(--ink)">{entry.targetType}</span>
               {entry.targetId ? <span className="block font-mono text-[11px]">{entry.targetId}</span> : null}
             </span>
           ),
@@ -612,14 +612,14 @@ export function PlatformAudit() {
       <DataTable
         columns={[
           { key: "when", header: "Quando" },
-          { key: "action", header: "Ação" },
+          { key: "action", header: "AÃ§Ã£o" },
           { key: "who", header: "Quem" },
           { key: "target", header: "Alvo" },
         ]}
         rows={tableRows}
         loading={auditQuery.isPending}
-        emptyTitle="Ainda não há ações registadas"
-        emptyDescription="Ações sensíveis de super-admin aparecem neste registo."
+        emptyTitle="Ainda nÃ£o hÃ¡ aÃ§Ãµes registadas"
+        emptyDescription="AÃ§Ãµes sensÃ­veis de super-admin aparecem neste registo."
         pageSize={12}
       />
     </section>
@@ -645,7 +645,7 @@ export function PlatformSettings() {
     return (
       <EmptyState
         icon={Cable}
-        title="Não foi possível ler as definições"
+        title="NÃ£o foi possÃ­vel ler as definiÃ§Ãµes"
         description="Tenta novamente em instantes."
       />
     );
@@ -673,7 +673,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
     setSaving(true);
     const cents = Math.round(Number(monthlyPrice.replace(",", ".")) * 100);
     if (!Number.isInteger(cents) || cents < 100 || cents > 100_000) {
-      notifyError("O preço mensal tem de ficar entre 1,00 e 1.000,00.");
+      notifyError("O preÃ§o mensal tem de ficar entre 1,00 e 1.000,00.");
       setSaving(false);
       return;
     }
@@ -682,12 +682,12 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
         method: "PATCH",
         body: { defaultTimezone: timezone, defaultCurrency: currency, supportedLanguages: languages, monthlyPriceCents: cents },
       });
-      notifySuccess("Definições gravadas.");
+      notifySuccess("DefiniÃ§Ãµes gravadas.");
       await queryClient.invalidateQueries({ queryKey: queryKeys.platformSettings });
       await queryClient.invalidateQueries({ queryKey: queryKeys.platform });
       await queryClient.invalidateQueries({ queryKey: queryKeys.platformAudit });
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível gravar as definições.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel gravar as definiÃ§Ãµes.");
     } finally {
       setSaving(false);
     }
@@ -695,10 +695,10 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
 
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="dashboard-card max-w-xl space-y-4 rounded-2xl p-5">
-      <p className="text-sm leading-relaxed text-[var(--ink-soft)]">
-        O fuso horário passa a ser o dos restaurantes criados daqui para a frente. O preço mensal vale para os próximos checkouts. Quem já subscreveu mantém o valor aceite no Stripe.
+      <p className="text-sm leading-relaxed text-(--ink-soft)">
+        O fuso horÃ¡rio passa a ser o dos restaurantes criados daqui para a frente. O preÃ§o mensal vale para os prÃ³ximos checkouts. Quem jÃ¡ subscreveu mantÃ©m o valor aceite no Stripe.
       </p>
-      <PlatformField label="Preço mensal (€)">
+      <PlatformField label="PreÃ§o mensal (â‚¬)">
         <input
           className={dashField}
           inputMode="decimal"
@@ -706,7 +706,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           onChange={(event) => setMonthlyPrice(event.target.value)}
         />
       </PlatformField>
-      <PlatformField label="Fuso horário predefinido">
+      <PlatformField label="Fuso horÃ¡rio predefinido">
         <select className={dashField} value={timezone} onChange={(event) => setTimezone(event.target.value)}>
           {TIMEZONES.includes(timezone) ? null : <option value={timezone}>{timezone}</option>}
           {TIMEZONES.map((zone) => (
@@ -728,12 +728,12 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
         </select>
       </PlatformField>
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#3d5246]">Línguas suportadas</legend>
+        <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#3d5246]">LÃ­nguas suportadas</legend>
         <div className="flex flex-wrap gap-3">
           {LANGUAGES.map((language) => (
             <label
               key={language.code}
-              className="flex items-center gap-2 rounded-xl border border-[var(--dash-card-border)] bg-[#faf7f2] px-3 py-2 text-sm text-[var(--ink)]"
+              className="flex items-center gap-2 rounded-xl border border-(--dash-card-border) bg-[#faf7f2] px-3 py-2 text-sm text-(--ink)"
             >
               <input
                 type="checkbox"
@@ -748,7 +748,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
       </fieldset>
       <div className="pt-1">
         <button type="submit" className="dashboard-btn-forest text-sm" disabled={saving}>
-          <SubmitLabel loading={saving} idle="Guardar definições" busy="A gravar…" />
+          <SubmitLabel loading={saving} idle="Guardar definiÃ§Ãµes" busy="A gravarâ€¦" />
         </button>
       </div>
     </form>

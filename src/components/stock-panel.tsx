@@ -139,8 +139,8 @@ export function StockPanel({ restaurantId }: { restaurantId: string }) {
   if (stockQuery.isPending) {
     return (
       <div className="space-y-3">
-        <div className="h-12 animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]" />
-        <div className="h-44 animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]" />
+        <div className="h-12 animate-pulse rounded-2xl border border-white/10 bg-white/4" />
+        <div className="h-44 animate-pulse rounded-2xl border border-white/10 bg-white/4" />
       </div>
     );
   }
@@ -164,7 +164,7 @@ export function StockPanel({ restaurantId }: { restaurantId: string }) {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Procurar prato ou categoria..."
               aria-label="Procurar prato ou categoria"
-              className="h-11 w-full rounded-xl border border-white/15 bg-white/[0.06] pr-9 pl-10 text-sm text-[#faf7f2] placeholder:text-[#faf7f2]/45 outline-none transition focus:border-emerald-400/50 focus:bg-white/[0.09] focus:ring-2 focus:ring-emerald-400/20"
+              className="h-11 w-full rounded-xl border border-white/15 bg-white/6 pr-9 pl-10 text-sm text-[#faf7f2] placeholder:text-[#faf7f2]/45 outline-none transition focus:border-emerald-400/50 focus:bg-white/9 focus:ring-2 focus:ring-emerald-400/20"
             />
             {query ? (
               <button
@@ -181,7 +181,7 @@ export function StockPanel({ restaurantId }: { restaurantId: string }) {
           <div
             role="group"
             aria-label="Filtrar stock"
-            className="inline-flex self-start rounded-xl border border-white/15 bg-white/[0.06] p-1 sm:self-auto"
+            className="inline-flex self-start rounded-xl border border-white/15 bg-white/6 p-1 sm:self-auto"
           >
             <button
               type="button"
@@ -223,11 +223,11 @@ export function StockPanel({ restaurantId }: { restaurantId: string }) {
       </div>
 
       {categories.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-12 text-center">
+        <div className="rounded-2xl border border-white/10 bg-white/4 px-6 py-12 text-center">
           <p className="text-sm text-[#faf7f2]/70">O menu público ainda não tem pratos.</p>
         </div>
       ) : filteredCategories.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-12 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/4 px-6 py-12 text-center">
           {filter === "soldOut" && !query.trim() ? (
             <>
               <CheckCircle2 className="size-6 text-emerald-300/80" aria-hidden />
@@ -265,7 +265,7 @@ export function StockPanel({ restaurantId }: { restaurantId: string }) {
             return (
               <section
                 key={category.id}
-                className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04]"
+                className="overflow-hidden rounded-2xl border border-white/10 bg-white/4"
               >
                 <div className="border-b border-white/10 bg-black/20">
                   <button
@@ -274,7 +274,7 @@ export function StockPanel({ restaurantId }: { restaurantId: string }) {
                     aria-checked={!category.soldOut}
                     aria-label={`Categoria ${category.name}, ${category.soldOut ? "esgotada" : "ativa"}`}
                     onClick={() => void toggleCategory(fullCategory)}
-                    className="flex min-h-[60px] w-full items-center justify-between gap-4 px-4 py-3 text-left transition hover:bg-white/[0.03] active:bg-white/[0.06]"
+                    className="flex min-h-15 w-full items-center justify-between gap-4 px-4 py-3 text-left transition hover:bg-white/3 active:bg-white/6"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -361,7 +361,7 @@ function StockItemRow({
       aria-label={`Prato ${name}, ${status}`}
       disabled={locked}
       onClick={onToggle}
-      className="flex min-h-[56px] w-full items-center justify-between gap-4 px-4 py-3 text-left transition hover:bg-white/[0.04] active:bg-white/[0.07] disabled:cursor-not-allowed disabled:hover:bg-transparent"
+      className="flex min-h-14 w-full items-center justify-between gap-4 px-4 py-3 text-left transition hover:bg-white/4 active:bg-white/7 disabled:cursor-not-allowed disabled:hover:bg-transparent"
     >
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">

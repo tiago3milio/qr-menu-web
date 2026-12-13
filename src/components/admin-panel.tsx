@@ -77,13 +77,13 @@ import { MenuAction, MenuDivider, RowMenu } from "@/components/dashboard/row-men
 type Section = "venue" | "menu" | "qr" | "team" | "orders" | "analytics" | "billing";
 
 const ADMIN_SECTIONS: Record<Section, { label: string; description: string }> = {
-  venue: { label: "Estabelecimento", description: "Identidade, horários e aspeto do estabelecimento." },
+  venue: { label: "Estabelecimento", description: "Identidade, horÃ¡rios e aspeto do estabelecimento." },
   orders: { label: "Pedidos", description: "Pedidos de hoje em tempo real." },
-  menu: { label: "Ementa", description: "Categorias, pratos, stock e sugestões." },
+  menu: { label: "Ementa", description: "Categorias, pratos, stock e sugestÃµes." },
   qr: { label: "QR Codes", description: "Um QR na entrada. Um QR por mesa." },
-  team: { label: "Equipa", description: "Convites e funções da staff." },
-  analytics: { label: "Analytics", description: "Vendas do dia, ticket médio e pratos mais vendidos." },
-  billing: { label: "Faturação", description: "Subscrição atual e pagamento à plataforma." },
+  team: { label: "Equipa", description: "Convites e funÃ§Ãµes da staff." },
+  analytics: { label: "Analytics", description: "Vendas do dia, ticket mÃ©dio e pratos mais vendidos." },
+  billing: { label: "FaturaÃ§Ã£o", description: "SubscriÃ§Ã£o atual e pagamento Ã  plataforma." },
 };
 type OrderFilter = "ALL" | KitchenOrder["status"];
 type MenuStockFilter = "ALL" | "IN_STOCK" | "SOLD_OUT";
@@ -275,7 +275,7 @@ export function AdminPanel() {
   const menu = restaurant && menuQuery.data ? editorMenu(restaurant, menuQuery.data.categories) : null;
   const loadError =
     restaurantQuery.error ?? tablesQuery.error ?? menuQuery.error ?? listedQuery.error ?? salesQuery.error ?? teamQuery.error;
-  useErrorToast(loadError instanceof ApiError ? loadError.message : loadError ? "Não foi possível carregar o painel." : null);
+  useErrorToast(loadError instanceof ApiError ? loadError.message : loadError ? "NÃ£o foi possÃ­vel carregar o painel." : null);
 
   useEffect(() => {
     if (!restaurantId) return;
@@ -327,7 +327,7 @@ export function AdminPanel() {
       try {
         const ticket = await fetch("/api/session/token");
         const data = (await ticket.json()) as { token?: string };
-        if (!ticket.ok || !data.token) throw new Error("Sem sessão.");
+        if (!ticket.ok || !data.token) throw new Error("Sem sessÃ£o.");
         token = data.token;
       } catch {
         if (!cancelled) setOrdersLive("offline");
@@ -361,7 +361,7 @@ export function AdminPanel() {
       { id: "qr", label: "QR Codes", icon: <QrCode className="size-4" />, description: ADMIN_SECTIONS.qr.description },
       { id: "team", label: "Equipa", icon: <Users className="size-4" />, description: ADMIN_SECTIONS.team.description },
       { id: "analytics", label: "Analytics", icon: <BarChart3 className="size-4" />, description: ADMIN_SECTIONS.analytics.description },
-      { id: "billing", label: "Faturação", icon: <CreditCard className="size-4" />, description: ADMIN_SECTIONS.billing.description },
+      { id: "billing", label: "FaturaÃ§Ã£o", icon: <CreditCard className="size-4" />, description: ADMIN_SECTIONS.billing.description },
       { id: "venue", label: "Estabelecimento", icon: <Store className="size-4" />, description: ADMIN_SECTIONS.venue.description },
     ],
     [],
@@ -384,10 +384,10 @@ export function AdminPanel() {
     );
     try {
       await api(`/api/menu/items/${item.id}/stock`, { method: "PATCH", body: { soldOut } });
-      notifySuccess(soldOut ? `"${item.name}" marcado como esgotado.` : `"${item.name}" disponível novamente.`);
+      notifySuccess(soldOut ? `"${item.name}" marcado como esgotado.` : `"${item.name}" disponÃ­vel novamente.`);
     } catch (reason) {
       queryClient.setQueryData(queryKeys.menu, previous);
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar o stock.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel atualizar o stock.");
     }
   }
 
@@ -395,7 +395,7 @@ export function AdminPanel() {
     if (!draft) return;
     const price = Number(draft.price.replace(",", "."));
     if (!draft.name.trim() || Number.isNaN(price) || price < 0) {
-      notifyError("Nome e preço válido são obrigatórios.");
+      notifyError("Nome e preÃ§o vÃ¡lido sÃ£o obrigatÃ³rios.");
       return;
     }
     if (draft.imageUrl && !/^https?:\/\//.test(draft.imageUrl)) {
@@ -404,7 +404,7 @@ export function AdminPanel() {
     }
     const stockCount = draft.stockCount.trim() === "" ? null : Number(draft.stockCount);
     if (stockCount != null && (!Number.isInteger(stockCount) || stockCount < 0)) {
-      notifyError("As unidades têm de ser um número inteiro.");
+      notifyError("As unidades tÃªm de ser um nÃºmero inteiro.");
       return;
     }
     const suggestions = [
@@ -448,7 +448,7 @@ export function AdminPanel() {
       notifySuccess(draft.mode === "create" ? "Prato criado." : "Prato atualizado.");
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível gravar o prato.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel gravar o prato.");
     } finally {
       setSaving(false);
     }
@@ -467,7 +467,7 @@ export function AdminPanel() {
       notifySuccess("Categoria criada.");
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível criar a categoria.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel criar a categoria.");
     } finally {
       setSaving(false);
     }
@@ -477,7 +477,7 @@ export function AdminPanel() {
     const availableFrom = from || null;
     const availableUntil = until || null;
     if ((availableFrom === null) !== (availableUntil === null)) {
-      notifyError("Indica a hora de início e de fim, ou deixa ambas vazias.");
+      notifyError("Indica a hora de inÃ­cio e de fim, ou deixa ambas vazias.");
       return;
     }
     if (availableFrom === (category.availableFrom ?? null) && availableUntil === (category.availableUntil ?? null)) return;
@@ -487,10 +487,10 @@ export function AdminPanel() {
         method: "PATCH",
         body: { availableFrom, availableUntil },
       });
-      notifySuccess("Horário da categoria atualizado.");
+      notifySuccess("HorÃ¡rio da categoria atualizado.");
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível gravar o horário da categoria.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel gravar o horÃ¡rio da categoria.");
     } finally {
       setSaving(false);
     }
@@ -505,7 +505,7 @@ export function AdminPanel() {
       notifySuccess("Categoria atualizada.");
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível renomear a categoria.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel renomear a categoria.");
     } finally {
       setSaving(false);
     }
@@ -528,7 +528,7 @@ export function AdminPanel() {
       );
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível reordenar as categorias.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel reordenar as categorias.");
     } finally {
       setSaving(false);
     }
@@ -548,7 +548,7 @@ export function AdminPanel() {
       );
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível reordenar os pratos.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel reordenar os pratos.");
     } finally {
       setSaving(false);
     }
@@ -561,7 +561,7 @@ export function AdminPanel() {
       notifySuccess(`Categoria "${category.name}" removida da ementa.`);
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível ocultar a categoria.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel ocultar a categoria.");
     } finally {
       setSaving(false);
     }
@@ -574,7 +574,7 @@ export function AdminPanel() {
       notifySuccess(`"${item.name}" removido da ementa.`);
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível ocultar o prato.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel ocultar o prato.");
     } finally {
       setSaving(false);
     }
@@ -592,7 +592,7 @@ export function AdminPanel() {
       }
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível repor no menu.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel repor no menu.");
     } finally {
       setSaving(false);
     }
@@ -610,7 +610,7 @@ export function AdminPanel() {
       notifySuccess(`${count} ${count === 1 ? "mesa criada" : "mesas criadas"}.`);
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível criar as mesas.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel criar as mesas.");
     } finally {
       setSaving(false);
     }
@@ -622,7 +622,7 @@ export function AdminPanel() {
       notifySuccess(table.active ? `Mesa ${table.number} desativada.` : `Mesa ${table.number} ativada.`);
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar a mesa.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel atualizar a mesa.");
     }
   }
 
@@ -641,7 +641,7 @@ export function AdminPanel() {
       );
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar as mesas.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel atualizar as mesas.");
     } finally {
       setSaving(false);
     }
@@ -652,7 +652,7 @@ export function AdminPanel() {
       const detail = normalizeKitchenOrder(await api<unknown>(`/api/orders/${orderId}`));
       if (detail) setSelectedOrder(detail);
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível abrir o pedido.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel abrir o pedido.");
     }
   }
 
@@ -667,7 +667,7 @@ export function AdminPanel() {
       const detail = normalizeKitchenOrder(await api<unknown>(`/api/orders/${order.id}`));
       if (detail) setSelectedOrder(detail);
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível avançar o pedido.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel avanÃ§ar o pedido.");
     } finally {
       setSaving(false);
     }
@@ -698,7 +698,7 @@ export function AdminPanel() {
       title={currentSection.label}
       description={
         section === "qr" && restaurant
-          ? `Ementa pública em /m/${restaurant.slug}`
+          ? `Ementa pÃºblica em /m/${restaurant.slug}`
           : currentSection.description
       }
       actions={
@@ -710,8 +710,8 @@ export function AdminPanel() {
               onClick={() => window.open(venueUrl, "_blank", "noopener,noreferrer")}
             >
               <Eye className="size-4" aria-hidden />
-              <span className="hidden sm:inline">Pré-visualizar ementa</span>
-              <span className="sm:hidden">Pré-visualizar</span>
+              <span className="hidden sm:inline">PrÃ©-visualizar ementa</span>
+              <span className="sm:hidden">PrÃ©-visualizar</span>
               <ExternalLink className="size-3.5 opacity-60" aria-hidden />
             </button>
             <button
@@ -745,7 +745,7 @@ export function AdminPanel() {
                   {!menuIsEmpty ? (
                     <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
                       <label className="relative min-w-0 flex-1">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ink-soft)]" aria-hidden />
+                        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-(--ink-soft)" aria-hidden />
                         <input
                           value={menuSearch}
                           onChange={(event) => setMenuSearch(event.target.value)}
@@ -768,8 +768,8 @@ export function AdminPanel() {
                             onClick={() => setMenuStockFilter(id)}
                             className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                               menuStockFilter === id
-                                ? "bg-[var(--forest)] text-[var(--cream)]"
-                                : "border border-[var(--dash-card-border)] bg-white text-[var(--ink-soft)] hover:bg-[var(--cream)]"
+                                ? "bg-(--forest) text-(--cream)"
+                                : "border border-(--dash-card-border) bg-white text-(--ink-soft) hover:bg-(--cream)"
                             }`}
                           >
                             {label}
@@ -778,7 +778,7 @@ export function AdminPanel() {
                       </div>
                     </div>
                   ) : (
-                    <p className="text-sm text-[var(--ink-soft)]">Cria a primeira categoria para começares a ementa.</p>
+                    <p className="text-sm text-(--ink-soft)">Cria a primeira categoria para comeÃ§ares a ementa.</p>
                   )}
 
                   <div className="shrink-0">
@@ -796,7 +796,7 @@ export function AdminPanel() {
                             }
                           }}
                           placeholder="Nome da categoria"
-                          className={`${menuField} min-w-[12rem] flex-1 sm:w-56`}
+                          className={`${menuField} min-w-48 flex-1 sm:w-56`}
                         />
                         <button
                           type="button"
@@ -820,7 +820,7 @@ export function AdminPanel() {
                     ) : (
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--forest)] bg-white px-3 py-2 text-sm font-semibold text-[var(--ink)] transition hover:bg-[var(--cream)]"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-(--forest) bg-white px-3 py-2 text-sm font-semibold text-(--ink) transition hover:bg-(--cream)"
                         onClick={() => setCategoryComposerOpen(true)}
                       >
                         <Plus className="size-4" aria-hidden />
@@ -833,13 +833,13 @@ export function AdminPanel() {
 
               {menuIsEmpty ? (
                 <div className="dashboard-menu-empty flex flex-col items-center justify-center gap-4 rounded-2xl px-6 py-14 text-center">
-                  <div className="grid size-14 place-items-center rounded-2xl border border-[var(--dash-card-border)] bg-white text-[var(--ink)]">
+                  <div className="grid size-14 place-items-center rounded-2xl border border-(--dash-card-border) bg-white text-(--ink)">
                     <UtensilsCrossed className="size-6" aria-hidden />
                   </div>
                   <div className="max-w-md space-y-2">
-                    <h2 className="display text-2xl text-[var(--ink)]">A tua ementa ainda está vazia</h2>
-                    <p className="text-sm leading-relaxed text-[var(--ink-soft)]">
-                      Começa por criar a primeira categoria — podes usar um dos atalhos em baixo ou o botão Nova categoria.
+                    <h2 className="display text-2xl text-(--ink)">A tua ementa ainda estÃ¡ vazia</h2>
+                    <p className="text-sm leading-relaxed text-(--ink-soft)">
+                      ComeÃ§a por criar a primeira categoria â€” podes usar um dos atalhos em baixo ou o botÃ£o Nova categoria.
                     </p>
                   </div>
                   <div className="flex flex-wrap justify-center gap-2">
@@ -872,14 +872,14 @@ export function AdminPanel() {
                         key={category.id}
                         className="dashboard-card overflow-hidden rounded-2xl shadow-sm"
                       >
-                        <header className="flex flex-col gap-3 border-b border-[var(--dash-card-border)] bg-[#faf7f2] px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+                        <header className="flex flex-col gap-3 border-b border-(--dash-card-border) bg-[#faf7f2] px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
                           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                             {renaming ? (
                               <input
                                 autoFocus
                                 defaultValue={fullCategory.name}
                                 aria-label={`Nome de ${fullCategory.name}`}
-                                className={`${menuField} max-w-xs min-w-[10rem]`}
+                                className={`${menuField} max-w-xs min-w-40`}
                                 onBlur={(event) => {
                                   void renameCategory(fullCategory, event.target.value);
                                   setEditingCategoryId(null);
@@ -893,10 +893,10 @@ export function AdminPanel() {
                               />
                             ) : (
                               <div className="flex min-w-0 items-center gap-1.5">
-                                <h2 className="display truncate text-xl text-[var(--ink)]">{fullCategory.name}</h2>
+                                <h2 className="display truncate text-xl text-(--ink)">{fullCategory.name}</h2>
                                 <button
                                   type="button"
-                                  className="grid size-7 place-items-center rounded-lg text-[var(--ink-soft)] transition hover:bg-white hover:text-[var(--ink)]"
+                                  className="grid size-7 place-items-center rounded-lg text-(--ink-soft) transition hover:bg-white hover:text-(--ink)"
                                   aria-label={`Editar nome de ${fullCategory.name}`}
                                   title="Editar nome"
                                   onClick={() => setEditingCategoryId(fullCategory.id)}
@@ -905,30 +905,30 @@ export function AdminPanel() {
                                 </button>
                               </div>
                             )}
-                            <span className="rounded-full border border-[var(--dash-card-border)] bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--ink-soft)]">
+                            <span className="rounded-full border border-(--dash-card-border) bg-white px-2 py-0.5 text-[11px] font-medium text-(--ink-soft)">
                               {dishCount} {dishCount === 1 ? "prato" : "pratos"}
                             </span>
 
                             <div data-category-window className="flex flex-wrap items-center gap-2">
                               <button
                                 type="button"
-                                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--dash-card-border)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink-soft)] transition hover:bg-[var(--cream)] hover:text-[var(--ink)]"
+                                className="inline-flex items-center gap-1.5 rounded-full border border-(--dash-card-border) bg-white px-2.5 py-1 text-[11px] font-medium text-(--ink-soft) transition hover:bg-(--cream) hover:text-(--ink)"
                                 onClick={() =>
                                   setScheduleCategoryId((current) => (current === fullCategory.id ? null : fullCategory.id))
                                 }
                               >
                                 <Clock className="size-3.5" aria-hidden />
                                 {hasWindow
-                                  ? `${fullCategory.availableFrom} – ${fullCategory.availableUntil}`
-                                  : "Sempre disponível"}
+                                  ? `${fullCategory.availableFrom} â€“ ${fullCategory.availableUntil}`
+                                  : "Sempre disponÃ­vel"}
                               </button>
                               {scheduleOpen ? (
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <label className="flex items-center gap-1.5 text-[11px] text-[var(--ink-soft)]">
-                                    Início
+                                  <label className="flex items-center gap-1.5 text-[11px] text-(--ink-soft)">
+                                    InÃ­cio
                                     <input
                                       type="time"
-                                      aria-label={`Início de ${fullCategory.name}`}
+                                      aria-label={`InÃ­cio de ${fullCategory.name}`}
                                       defaultValue={fullCategory.availableFrom ?? ""}
                                       key={`${fullCategory.id}-from-${fullCategory.availableFrom ?? ""}`}
                                       onBlur={(event) => {
@@ -938,10 +938,10 @@ export function AdminPanel() {
                                           "";
                                         void saveCategoryWindow(fullCategory, event.target.value, until);
                                       }}
-                                      className={`${menuField} w-[7.25rem]`}
+                                      className={`${menuField} w-29`}
                                     />
                                   </label>
-                                  <label className="flex items-center gap-1.5 text-[11px] text-[var(--ink-soft)]">
+                                  <label className="flex items-center gap-1.5 text-[11px] text-(--ink-soft)">
                                     Fim
                                     <input
                                       type="time"
@@ -959,13 +959,13 @@ export function AdminPanel() {
                                           )?.value ?? "";
                                         void saveCategoryWindow(fullCategory, from, event.target.value);
                                       }}
-                                      className={`${menuField} w-[7.25rem]`}
+                                      className={`${menuField} w-29`}
                                     />
                                   </label>
                                   {hasWindow ? (
                                     <button
                                       type="button"
-                                      className="text-[11px] font-medium text-[var(--ink-soft)] underline-offset-2 hover:underline"
+                                      className="text-[11px] font-medium text-(--ink-soft) underline-offset-2 hover:underline"
                                       onClick={() => void saveCategoryWindow(fullCategory, "", "")}
                                     >
                                       Limpar
@@ -1017,10 +1017,10 @@ export function AdminPanel() {
                         <div className="divide-y divide-[rgba(16,36,28,0.08)] bg-white">
                           {category.items.length === 0 ? (
                             <div className="flex flex-col items-start gap-2 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
-                              <p className="text-sm text-[var(--ink-soft)]">Sem pratos nesta categoria.</p>
+                              <p className="text-sm text-(--ink-soft)">Sem pratos nesta categoria.</p>
                               <button
                                 type="button"
-                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--forest)] hover:underline"
+                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-(--forest) hover:underline"
                                 onClick={() => setDraft(emptyDraft(fullCategory.id))}
                               >
                                 <Plus className="size-4" aria-hidden />
@@ -1038,9 +1038,9 @@ export function AdminPanel() {
                                 >
                                   <DishThumb item={item} light size="sm" />
                                   <div className="min-w-0 flex-1">
-                                    <h3 className="text-sm font-semibold leading-snug text-[var(--ink)]">{item.name}</h3>
+                                    <h3 className="text-sm font-semibold leading-snug text-(--ink)">{item.name}</h3>
                                     {item.description ? (
-                                      <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-[var(--ink-soft)]">
+                                      <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-(--ink-soft)">
                                         {item.description}
                                       </p>
                                     ) : null}
@@ -1051,23 +1051,23 @@ export function AdminPanel() {
                                     hasSuggestion ? (
                                       <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
                                         {item.isVegan ? (
-                                          <span className="rounded-full bg-[var(--cream)] px-2 py-0.5 text-[var(--ink-soft)]">
-                                            🌱 Vegetariano
+                                          <span className="rounded-full bg-(--cream) px-2 py-0.5 text-(--ink-soft)">
+                                            ðŸŒ± Vegetariano
                                           </span>
                                         ) : null}
                                         {item.isGlutenFree ? (
-                                          <span className="rounded-full bg-[var(--cream)] px-2 py-0.5 text-[var(--ink-soft)]">
-                                            Sem glúten
+                                          <span className="rounded-full bg-(--cream) px-2 py-0.5 text-(--ink-soft)">
+                                            Sem glÃºten
                                           </span>
                                         ) : null}
                                         {item.stockCount != null ? (
-                                          <span className="rounded-full bg-[var(--cream)] px-2 py-0.5 text-[var(--ink-soft)]">
+                                          <span className="rounded-full bg-(--cream) px-2 py-0.5 text-(--ink-soft)">
                                             Stock: {item.stockCount} un.
                                           </span>
                                         ) : null}
                                         {hasSuggestion ? (
-                                          <span className="rounded-full bg-[var(--cream)] px-2 py-0.5 text-[var(--ink-soft)]">
-                                            Sugestão associada
+                                          <span className="rounded-full bg-(--cream) px-2 py-0.5 text-(--ink-soft)">
+                                            SugestÃ£o associada
                                           </span>
                                         ) : null}
                                         {item.soldOut ? (
@@ -1077,7 +1077,7 @@ export function AdminPanel() {
                                     ) : null}
                                   </div>
                                   <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
-                                    <span className="text-sm font-semibold tabular-nums text-[var(--forest)]">
+                                    <span className="text-sm font-semibold tabular-nums text-(--forest)">
                                       {money(item.price)}
                                     </span>
                                     <Switch
@@ -1153,19 +1153,19 @@ export function AdminPanel() {
                 : null}
 
               {!menuIsEmpty && filteredMenuCategories.length === 0 ? (
-                <p className="px-1 py-6 text-sm text-[var(--ink-soft)]">Nenhum prato corresponde à pesquisa ou aos filtros.</p>
+                <p className="px-1 py-6 text-sm text-(--ink-soft)">Nenhum prato corresponde Ã  pesquisa ou aos filtros.</p>
               ) : null}
 
               {hiddenEntries(menu.categories).length > 0 ? (
                 <div className="dashboard-card space-y-2 rounded-2xl p-4">
-                  <h2 className="text-sm uppercase tracking-wide text-[var(--ink-soft)]">Ocultos no menu público</h2>
+                  <h2 className="text-sm uppercase tracking-wide text-(--ink-soft)">Ocultos no menu pÃºblico</h2>
                   {hiddenEntries(menu.categories).map((entry) => (
                     <div
                       key={entry.kind === "category" ? entry.category.id : entry.item.id}
                       className="flex items-center justify-between gap-2 text-sm"
                     >
                       <span>
-                        {entry.kind === "category" ? entry.category.name : `${entry.item.name} · ${entry.categoryName}`}
+                        {entry.kind === "category" ? entry.category.name : `${entry.item.name} Â· ${entry.categoryName}`}
                       </span>
                       <button
                         type="button"
@@ -1233,14 +1233,14 @@ export function AdminPanel() {
                   [
                     ["today", "Hoje"],
                     ["week", "7 dias"],
-                    ["month", "Mês"],
+                    ["month", "MÃªs"],
                   ] as const
                 ).map(([id, label]) => (
                   <button
                     key={id}
                     type="button"
                     onClick={() => setSalesRange(id)}
-                    className={`dashboard-pill ${salesRange === id ? "!border-[var(--forest)] !bg-[var(--forest)] !text-[var(--cream)]" : ""}`}
+                    className={`dashboard-pill ${salesRange === id ? "border-(--forest)! bg-(--forest)! text-(--cream)!" : ""}`}
                   >
                     {label}
                   </button>
@@ -1249,7 +1249,7 @@ export function AdminPanel() {
               <section className="grid gap-3 sm:grid-cols-3">
                 <KpiCard
                   emphasis
-                  label={salesRange === "today" ? "Vendas do dia" : salesRange === "week" ? "Vendas em 7 dias" : "Vendas do mês"}
+                  label={salesRange === "today" ? "Vendas do dia" : salesRange === "week" ? "Vendas em 7 dias" : "Vendas do mÃªs"}
                   value={money(salesQuery.data?.sales ?? 0)}
                   trend={{
                     label: `${salesQuery.data?.orders ?? 0} ${(salesQuery.data?.orders ?? 0) === 1 ? "pedido" : "pedidos"}`,
@@ -1258,9 +1258,9 @@ export function AdminPanel() {
                 />
                 <KpiCard
                   emphasis
-                  label="Ticket médio"
+                  label="Ticket mÃ©dio"
                   value={money(salesQuery.data?.averageTicket ?? 0)}
-                  trend={{ label: "No período", tone: "flat" }}
+                  trend={{ label: "No perÃ­odo", tone: "flat" }}
                 />
                 <KpiCard
                   emphasis
@@ -1276,7 +1276,7 @@ export function AdminPanel() {
               </section>
               {salesRange !== "today" && (salesQuery.data?.days.length ?? 0) > 0 ? (
                 <section>
-                  <h2 className="mb-3 text-sm font-semibold text-[var(--ink)]">Por dia</h2>
+                  <h2 className="mb-3 text-sm font-semibold text-(--ink)">Por dia</h2>
                   <DataTable
                     columns={[
                       { key: "dia", header: "Dia" },
@@ -1287,14 +1287,14 @@ export function AdminPanel() {
                       id: day.date,
                       cells: { dia: day.date, pedidos: day.orders, vendas: money(day.sales) },
                     }))}
-                    emptyTitle="Sem vendas neste período"
+                    emptyTitle="Sem vendas neste perÃ­odo"
                     emptyDescription="Os dias com pedidos aparecem aqui."
                     pageSize={8}
                   />
                 </section>
               ) : null}
               <section>
-                <h2 className="mb-3 text-sm font-semibold text-[var(--ink)]">Pratos mais vendidos</h2>
+                <h2 className="mb-3 text-sm font-semibold text-(--ink)">Pratos mais vendidos</h2>
                 <DataTable
                   columns={[
                     { key: "prato", header: "Prato" },
@@ -1309,7 +1309,7 @@ export function AdminPanel() {
                       receita: money(dish.revenue),
                     },
                   }))}
-                  emptyTitle="Ainda não há vendas neste período"
+                  emptyTitle="Ainda nÃ£o hÃ¡ vendas neste perÃ­odo"
                   emptyDescription="Os pratos mais pedidos aparecem aqui."
                   pageSize={5}
                 />
@@ -1324,16 +1324,16 @@ export function AdminPanel() {
       <Sheet open={draft !== null} onOpenChange={(open) => { if (!open) setDraft(null); }}>
         <SheetContent
           side="right"
-          className="dashboard-drawer !bg-[#faf7f2] !text-[#122b22] flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] p-0 shadow-2xl sm:!max-w-xl"
+          className="dashboard-drawer bg-[#faf7f2]! text-[#122b22]! flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] p-0 shadow-2xl sm:max-w-xl!"
         >
           {draft ? (
             <>
               <SheetHeader className="shrink-0 border-b border-[rgba(31,61,50,0.12)] bg-white px-6 py-5 text-left">
-                <SheetTitle className="!text-xl !font-semibold !tracking-tight !text-[#122b22]">
+                <SheetTitle className="text-xl! font-semibold! tracking-tight! text-[#122b22]!">
                   {draft.mode === "create" ? "Novo prato" : "Editar prato"}
                 </SheetTitle>
-                <SheetDescription className="!text-[#3d5246]">
-                  Nome, preço, alergénios, stock e sugestões no menu.
+                <SheetDescription className="text-[#3d5246]!">
+                  Nome, preÃ§o, alergÃ©nios, stock e sugestÃµes no menu.
                 </SheetDescription>
               </SheetHeader>
 
@@ -1361,10 +1361,10 @@ export function AdminPanel() {
                         ))}
                       </select>
                     </DashField>
-                    <DashField label="Preço (€)">
+                    <DashField label="PreÃ§o (â‚¬)">
                       <div className="relative">
                         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-[#3d5246]">
-                          €
+                          â‚¬
                         </span>
                         <input
                           className={`${dashControl} pl-8`}
@@ -1377,11 +1377,11 @@ export function AdminPanel() {
                     </DashField>
                   </div>
 
-                  <DashField label="Descrição">
+                  <DashField label="DescriÃ§Ã£o">
                     <textarea
                       className={dashTextarea}
                       rows={2}
-                      placeholder="Ingredientes principais, confeção ou notas para o cliente..."
+                      placeholder="Ingredientes principais, confeÃ§Ã£o ou notas para o cliente..."
                       value={draft.description}
                       onChange={(event) => setDraft({ ...draft, description: event.target.value })}
                     />
@@ -1395,7 +1395,7 @@ export function AdminPanel() {
                     onChange={(imageUrl) => setDraft({ ...draft, imageUrl })}
                   />
 
-                  <p className="text-sm font-medium text-[#122b22]">Restrições alimentares</p>
+                  <p className="text-sm font-medium text-[#122b22]">RestriÃ§Ãµes alimentares</p>
                   <div className="grid grid-cols-2 gap-3">
                     <DietChip
                       active={draft.isVegan}
@@ -1407,13 +1407,13 @@ export function AdminPanel() {
                       active={draft.isGlutenFree}
                       onClick={() => setDraft({ ...draft, isGlutenFree: !draft.isGlutenFree })}
                     >
-                      Sem glúten
+                      Sem glÃºten
                     </DietChip>
                   </div>
 
                   <div>
                     <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#3d5246]">
-                      Stock e sugestões na ementa
+                      Stock e sugestÃµes na ementa
                     </h3>
                     <div className="mt-3 flex flex-col gap-4">
                       <DashField label="Unidades em stock">
@@ -1456,7 +1456,7 @@ export function AdminPanel() {
                                 .filter((item) => item.id !== draft.itemId)
                                 .map((item) => (
                                   <option key={`extra-${item.id}`} value={item.id}>
-                                    {item.name} · {money(item.price)}
+                                    {item.name} Â· {money(item.price)}
                                   </option>
                                 )),
                             )}
@@ -1471,18 +1471,18 @@ export function AdminPanel() {
               <SheetFooter className="sticky bottom-0 mt-0 flex shrink-0 flex-row justify-end gap-3 border-t border-[rgba(31,61,50,0.12)] bg-white px-6 py-4">
                 <button
                   type="button"
-                  className="inline-flex min-w-[6.5rem] items-center justify-center rounded-xl border border-[rgba(31,61,50,0.18)] bg-white px-4 py-2.5 text-sm font-semibold text-[#122b22] transition hover:bg-[#f5f0e6]"
+                  className="inline-flex min-w-26 items-center justify-center rounded-xl border border-[rgba(31,61,50,0.18)] bg-white px-4 py-2.5 text-sm font-semibold text-[#122b22] transition hover:bg-[#f5f0e6]"
                   onClick={() => setDraft(null)}
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
-                  className="inline-flex min-w-[8.5rem] items-center justify-center rounded-xl bg-[#1f3d32] px-4 py-2.5 text-sm font-semibold text-[#faf7f2] transition hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex min-w-34 items-center justify-center rounded-xl bg-[#1f3d32] px-4 py-2.5 text-sm font-semibold text-[#faf7f2] transition hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45"
                   disabled={saving}
                   onClick={() => void saveDraft()}
                 >
-                  <SubmitLabel loading={saving} idle="Guardar prato" busy="A gravar…" />
+                  <SubmitLabel loading={saving} idle="Guardar prato" busy="A gravarâ€¦" />
                 </button>
               </SheetFooter>
             </>
@@ -1491,24 +1491,24 @@ export function AdminPanel() {
       </Sheet>
 
       <Dialog open={selectedOrder !== null} onOpenChange={(open) => { if (!open) setSelectedOrder(null); }}>
-        <DialogContent className="dashboard-surface border-[var(--dash-card-border)] bg-white text-[var(--ink)] ring-[var(--dash-card-border)] sm:max-w-md">
+        <DialogContent className="dashboard-surface border-(--dash-card-border) bg-white text-(--ink) ring-(--dash-card-border) sm:max-w-md">
           {selectedOrder ? (
             <>
               <DialogHeader>
                 <DialogTitle>Mesa {selectedOrder.table.number}</DialogTitle>
                 <DialogDescription>
-                  {STATUS_LABEL[selectedOrder.status]} · {money(selectedOrder.totalAmount)}
+                  {STATUS_LABEL[selectedOrder.status]} Â· {money(selectedOrder.totalAmount)}
                 </DialogDescription>
               </DialogHeader>
-              <ul className="space-y-1 text-sm text-[var(--ink)]">
+              <ul className="space-y-1 text-sm text-(--ink)">
                 {selectedOrder.items.map((item, index) => (
                   <li key={`${selectedOrder.id}-${index}`}>
-                    {item.quantity}× {item.name}
-                    {item.notes ? <span className="text-[var(--ink-soft)]"> — {item.notes}</span> : null}
+                    {item.quantity}Ã— {item.name}
+                    {item.notes ? <span className="text-(--ink-soft)"> â€” {item.notes}</span> : null}
                   </li>
                 ))}
               </ul>
-              {selectedOrder.notes ? <p className="text-sm italic text-[var(--ink-soft)]">{selectedOrder.notes}</p> : null}
+              {selectedOrder.notes ? <p className="text-sm italic text-(--ink-soft)">{selectedOrder.notes}</p> : null}
               {NEXT_STATUS[selectedOrder.status] ? (
                 <DialogFooter>
                   <button
@@ -1519,8 +1519,8 @@ export function AdminPanel() {
                   >
                     <SubmitLabel
                       loading={saving}
-                      idle={`Avançar para ${STATUS_LABEL[NEXT_STATUS[selectedOrder.status] ?? "DELIVERED"]}`}
-                      busy="A atualizar…"
+                      idle={`AvanÃ§ar para ${STATUS_LABEL[NEXT_STATUS[selectedOrder.status] ?? "DELIVERED"]}`}
+                      busy="A atualizarâ€¦"
                     />
                   </button>
                 </DialogFooter>
@@ -1542,13 +1542,13 @@ export function AdminPanel() {
               <DialogHeader>
                 <DialogTitle>
                   {pendingHide.kind === "category"
-                    ? `Ocultar categoria “${pendingHide.category.name}”`
-                    : `Ocultar “${pendingHide.item.name}”`}
+                    ? `Ocultar categoria â€œ${pendingHide.category.name}â€`
+                    : `Ocultar â€œ${pendingHide.item.name}â€`}
                 </DialogTitle>
                 <DialogDescription>
                   {pendingHide.kind === "category"
-                    ? "Esta categoria e os seus pratos deixam de aparecer na ementa pública. Podes repô-la quando quiseres."
-                    : "Este prato deixa de aparecer na ementa pública. Podes repô-lo mais tarde na secção de itens ocultos."}
+                    ? "Esta categoria e os seus pratos deixam de aparecer na ementa pÃºblica. Podes repÃ´-la quando quiseres."
+                    : "Este prato deixa de aparecer na ementa pÃºblica. Podes repÃ´-lo mais tarde na secÃ§Ã£o de itens ocultos."}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -1569,7 +1569,7 @@ export function AdminPanel() {
                   <SubmitLabel
                     loading={saving}
                     idle={pendingHide.kind === "category" ? "Ocultar categoria" : "Ocultar prato"}
-                    busy="A ocultar…"
+                    busy="A ocultarâ€¦"
                   />
                 </button>
               </DialogFooter>
@@ -1584,12 +1584,12 @@ export function AdminPanel() {
           if (!open) setQrTable(null);
         }}
       >
-        <DialogContent className="dashboard-surface border-[var(--dash-card-border)] bg-white text-[var(--ink)] ring-[var(--dash-card-border)] sm:max-w-md">
+        <DialogContent className="dashboard-surface border-(--dash-card-border) bg-white text-(--ink) ring-(--dash-card-border) sm:max-w-md">
           {qrTable && restaurant ? (
             <>
               <DialogHeader>
                 <DialogTitle>Mesa {qrTable.number}</DialogTitle>
-                <DialogDescription>QR desta mesa para o menu público.</DialogDescription>
+                <DialogDescription>QR desta mesa para o menu pÃºblico.</DialogDescription>
               </DialogHeader>
               <QrCard
                 table={qrTable}
@@ -1655,7 +1655,7 @@ function OrdersBoard({
 }) {
   const now = useNow();
   const columns: KitchenOrder["status"][] = ["PENDING", "PREPARING", "READY", "DELIVERED"];
-  const liveLabel = live === "live" ? "Em direto" : live === "connecting" ? "A ligar…" : "Offline";
+  const liveLabel = live === "live" ? "Em direto" : live === "connecting" ? "A ligarâ€¦" : "Offline";
 
   return (
     <div className="space-y-4">
@@ -1664,16 +1664,16 @@ function OrdersBoard({
           className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
             live === "live"
               ? "border-emerald-600/25 bg-emerald-50 text-emerald-900"
-              : "border-[var(--dash-card-border)] bg-white text-[var(--ink-soft)]"
+              : "border-(--dash-card-border) bg-white text-(--ink-soft)"
           }`}
         >
           <span
-            className={`size-2 rounded-full ${live === "live" ? "dashboard-live-dot bg-emerald-500" : live === "connecting" ? "bg-amber-400" : "bg-[var(--ink-soft)]/40"}`}
+            className={`size-2 rounded-full ${live === "live" ? "dashboard-live-dot bg-emerald-500" : live === "connecting" ? "bg-amber-400" : "bg-(--ink-soft)/40"}`}
           />
           {liveLabel}
         </span>
-        <div className="hidden h-6 w-px bg-[var(--dash-card-border)] sm:block" aria-hidden />
-        <div className="inline-flex rounded-lg border border-[var(--dash-card-border)] bg-white p-0.5">
+        <div className="hidden h-6 w-px bg-(--dash-card-border) sm:block" aria-hidden />
+        <div className="inline-flex rounded-lg border border-(--dash-card-border) bg-white p-0.5">
           {(
             [
               ["kanban", "Kanban"],
@@ -1685,7 +1685,7 @@ function OrdersBoard({
               type="button"
               onClick={() => onView(id)}
               className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
-                view === id ? "bg-[var(--forest)] text-[var(--cream)]" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
+                view === id ? "bg-(--forest) text-(--cream)" : "text-(--ink-soft) hover:text-(--ink)"
               }`}
             >
               {label}
@@ -1694,7 +1694,7 @@ function OrdersBoard({
         </div>
         {view === "list" ? (
           <>
-            <div className="hidden h-6 w-px bg-[var(--dash-card-border)] md:block" aria-hidden />
+            <div className="hidden h-6 w-px bg-(--dash-card-border) md:block" aria-hidden />
             <div className="flex flex-wrap items-center gap-1.5">
               {(["ALL", ...columns] as const).map((status) => (
                 <FilterChip
@@ -1718,7 +1718,7 @@ function OrdersBoard({
           ))}
         </div>
       ) : orders.length === 0 ? (
-        <EmptyState icon={UtensilsCrossed} title="Ainda não há pedidos" description="Os pedidos de hoje aparecem aqui em tempo real." />
+        <EmptyState icon={UtensilsCrossed} title="Ainda nÃ£o hÃ¡ pedidos" description="Os pedidos de hoje aparecem aqui em tempo real." />
       ) : view === "kanban" ? (
         <div className="grid gap-3 xl:grid-cols-4">
           {columns.map((status) => {
@@ -1727,7 +1727,7 @@ function OrdersBoard({
               <section key={status} className="dashboard-card min-h-48 rounded-xl p-2">
                 <div className="mb-2 flex items-center justify-between px-1">
                   <StatusBadge tone={orderTone(status)}>{STATUS_LABEL[status]}</StatusBadge>
-                  <span className="tabular-nums text-xs text-[var(--ink-soft)]">{columnOrders.length}</span>
+                  <span className="tabular-nums text-xs text-(--ink-soft)">{columnOrders.length}</span>
                 </div>
                 <div className="space-y-2">
                   {columnOrders.map((order) => (
@@ -1764,20 +1764,20 @@ function OrderCard({
     <button
       type="button"
       onClick={() => onOpen(order.id)}
-      className={`w-full rounded-xl border p-3 text-left transition hover:border-[var(--forest)]/35 ${
-        urgent ? "border-amber-400/50 bg-amber-50" : "border-[var(--dash-card-border)] bg-white"
+      className={`w-full rounded-xl border p-3 text-left transition hover:border-(--forest)/35 ${
+        urgent ? "border-amber-400/50 bg-amber-50" : "border-(--dash-card-border) bg-white"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold text-[var(--ink)]">Mesa {order.table.number}</p>
-          <p className="mt-0.5 text-[11px] text-[var(--ink-soft)]">{order.items.length} itens</p>
+          <p className="text-sm font-semibold text-(--ink)">Mesa {order.table.number}</p>
+          <p className="mt-0.5 text-[11px] text-(--ink-soft)">{order.items.length} itens</p>
         </div>
         <StatusBadge tone={orderTone(order.status)}>{STATUS_LABEL[order.status]}</StatusBadge>
       </div>
       <div className="mt-3 flex items-end justify-between gap-2">
-        <p className={`text-xs font-medium tabular-nums ${urgent ? "text-amber-800" : "text-[var(--ink-soft)]"}`}>{wait}</p>
-        <p className="text-sm font-semibold tabular-nums text-[var(--ink)]">{money(order.totalAmount)}</p>
+        <p className={`text-xs font-medium tabular-nums ${urgent ? "text-amber-800" : "text-(--ink-soft)"}`}>{wait}</p>
+        <p className="text-sm font-semibold tabular-nums text-(--ink)">{money(order.totalAmount)}</p>
       </div>
     </button>
   );
@@ -1946,13 +1946,13 @@ function QrSection({
     if (!venueUrl) return;
     void navigator.clipboard.writeText(venueUrl).then(
       () => notifySuccess("Link do restaurante copiado."),
-      () => notifyError("Não foi possível copiar o link."),
+      () => notifyError("NÃ£o foi possÃ­vel copiar o link."),
     );
   }
 
   function downloadVenueQr() {
     if (!venueQrUrl) {
-      notifyError("O QR ainda está a gerar.");
+      notifyError("O QR ainda estÃ¡ a gerar.");
       return;
     }
     const link = document.createElement("a");
@@ -1964,14 +1964,14 @@ function QrSection({
 
   function printVenueQr() {
     if (!venueQrUrl) {
-      notifyError("O QR ainda está a gerar.");
+      notifyError("O QR ainda estÃ¡ a gerar.");
       return;
     }
     openQrPrintWindow({
-      title: `QR Entrada — ${restaurant.name}`,
+      title: `QR Entrada â€” ${restaurant.name}`,
       restaurantName: restaurant.name,
       publicPath,
-      items: [{ label: "Ementa digital", subtitle: "Entrada / balcão", dataUrl: venueQrUrl }],
+      items: [{ label: "Ementa digital", subtitle: "Entrada / balcÃ£o", dataUrl: venueQrUrl }],
     });
   }
 
@@ -1986,11 +1986,11 @@ function QrSection({
       .filter((entry): entry is { label: string; dataUrl: string } => entry !== null);
 
     if (items.length === 0) {
-      notifyError("Os QR ainda estão a gerar. Tenta novamente dentro de instantes.");
+      notifyError("Os QR ainda estÃ£o a gerar. Tenta novamente dentro de instantes.");
       return;
     }
     openQrPrintWindow({
-      title: `QR das Mesas — ${restaurant.name}`,
+      title: `QR das Mesas â€” ${restaurant.name}`,
       restaurantName: restaurant.name,
       publicPath,
       items,
@@ -2003,11 +2003,11 @@ function QrSection({
         <div className="flex flex-col gap-5 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-[#1f3d32]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--forest)]">
+              <span className="inline-flex items-center rounded-full bg-[#1f3d32]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-(--forest)">
                 Passo 1
               </span>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--ink-soft)]">
-                Entrada / balcão
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-(--ink-soft)">
+                Entrada / balcÃ£o
               </p>
             </div>
 
@@ -2020,28 +2020,28 @@ function QrSection({
                 primaryColor={restaurant.primaryColor}
               />
               <div className="min-w-0">
-                <h2 className="display text-2xl text-[var(--ink)]">QR do estabelecimento</h2>
-                <p className="mt-0.5 truncate text-sm text-[var(--ink-soft)]">
-                  Um código geral para colocar na entrada ou no balcão (sem mesa associada).
+                <h2 className="display text-2xl text-(--ink)">QR do estabelecimento</h2>
+                <p className="mt-0.5 truncate text-sm text-(--ink-soft)">
+                  Um cÃ³digo geral para colocar na entrada ou no balcÃ£o (sem mesa associada).
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--dash-card-border)] bg-[#faf7f2] px-3.5 py-2.5">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-(--dash-card-border) bg-[#faf7f2] px-3.5 py-2.5">
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-soft)]">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-(--ink-soft)">
                   Link do restaurante
                 </p>
                 <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span className="truncate font-mono text-sm font-semibold text-[var(--ink)]">{publicPath}</span>
-                  {host ? <span className="font-mono text-[11px] text-[var(--ink-soft)]/75">{host}</span> : null}
+                  <span className="truncate font-mono text-sm font-semibold text-(--ink)">{publicPath}</span>
+                  {host ? <span className="font-mono text-[11px] text-(--ink-soft)/75">{host}</span> : null}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={copyVenueLink}
                 disabled={!venueUrl}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-soft)] transition hover:bg-black/5 hover:text-[var(--ink)] disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-(--ink-soft) transition hover:bg-black/5 hover:text-(--ink) disabled:opacity-40"
               >
                 <ClipboardCopy className="size-3.5" aria-hidden />
                 Copiar
@@ -2060,16 +2060,16 @@ function QrSection({
               </button>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-[var(--ink)] transition hover:bg-[#faf7f2] disabled:opacity-40"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-(--ink) transition hover:bg-[#faf7f2] disabled:opacity-40"
                 onClick={printVenueQr}
                 disabled={!venueQrUrl}
               >
-                <Printer className="size-4 text-[var(--ink-soft)]" aria-hidden />
+                <Printer className="size-4 text-(--ink-soft)" aria-hidden />
                 Imprimir
               </button>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-[var(--ink-soft)] transition hover:bg-[#faf7f2] hover:text-[var(--ink)] disabled:opacity-40"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-(--ink-soft) transition hover:bg-[#faf7f2] hover:text-(--ink) disabled:opacity-40"
                 onClick={() => window.open(venueUrl, "_blank", "noopener,noreferrer")}
                 disabled={!venueUrl}
               >
@@ -2096,23 +2096,23 @@ function QrSection({
       </article>
 
       <article className="dashboard-card overflow-hidden rounded-2xl">
-        <div className="flex flex-col gap-3 border-b border-[var(--dash-card-border)] bg-[#faf7f2] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex flex-col gap-3 border-b border-(--dash-card-border) bg-[#faf7f2] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-[#1f3d32]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--forest)]">
+              <span className="inline-flex items-center rounded-full bg-[#1f3d32]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-(--forest)">
                 Passo 2
               </span>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--ink-soft)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-(--ink-soft)">
                 Uma mesa = um QR
               </p>
             </div>
-            <h2 className="display mt-1.5 text-xl text-[var(--ink)]">
-              {tables.length === 0 ? "Preparar o salão" : "QR das mesas"}
+            <h2 className="display mt-1.5 text-xl text-(--ink)">
+              {tables.length === 0 ? "Preparar o salÃ£o" : "QR das mesas"}
             </h2>
-            <p className="mt-0.5 max-w-xl text-sm text-[var(--ink-soft)]">
+            <p className="mt-0.5 max-w-xl text-sm text-(--ink-soft)">
               {tables.length === 0
-                ? "Cada mesa recebe o seu código. Quando o cliente pede, a cozinha vê o número certo."
-                : `${tables.length} ${tables.length === 1 ? "mesa configurada" : "mesas configuradas"} · ${activeTables.length} ${activeTables.length === 1 ? "ativa" : "ativas"}${inactiveTables.length > 0 ? ` · ${inactiveTables.length} ${inactiveTables.length === 1 ? "inativa" : "inativas"}` : ""}.`}
+                ? "Cada mesa recebe o seu cÃ³digo. Quando o cliente pede, a cozinha vÃª o nÃºmero certo."
+                : `${tables.length} ${tables.length === 1 ? "mesa configurada" : "mesas configuradas"} Â· ${activeTables.length} ${activeTables.length === 1 ? "ativa" : "ativas"}${inactiveTables.length > 0 ? ` Â· ${inactiveTables.length} ${inactiveTables.length === 1 ? "inativa" : "inativas"}` : ""}.`}
             </p>
           </div>
 
@@ -2134,15 +2134,15 @@ function QrSection({
 
         <div className="p-4 sm:p-5">
           {tables.length === 0 ? (
-            <div className="flex flex-col gap-4 rounded-xl border border-dashed border-[var(--dash-card-border)] bg-[#faf7f2]/70 p-4 sm:p-5">
+            <div className="flex flex-col gap-4 rounded-xl border border-dashed border-(--dash-card-border) bg-[#faf7f2]/70 p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--dash-card-border)] bg-white text-[var(--forest)]">
+                <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-(--dash-card-border) bg-white text-(--forest)">
                   <QrCode className="size-5" aria-hidden />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-[var(--ink)]">Começar pelas mesas do salão</p>
-                  <p className="mt-0.5 text-sm text-[var(--ink-soft)]">
-                    Escolhe quantas mesas tens para gerar os códigos da Mesa 1 em diante, prontos a imprimir.
+                  <p className="text-sm font-semibold text-(--ink)">ComeÃ§ar pelas mesas do salÃ£o</p>
+                  <p className="mt-0.5 text-sm text-(--ink-soft)">
+                    Escolhe quantas mesas tens para gerar os cÃ³digos da Mesa 1 em diante, prontos a imprimir.
                   </p>
                 </div>
               </div>
@@ -2158,7 +2158,7 @@ function QrSection({
                       className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                         selected
                           ? "border-[#1f3d32] bg-[#1f3d32] text-[#faf7f2]"
-                          : "border-[var(--dash-card-border)] bg-white text-[var(--ink)] hover:bg-[#f5f0e6]"
+                          : "border-(--dash-card-border) bg-white text-(--ink) hover:bg-[#f5f0e6]"
                       }`}
                     >
                       {preset} mesas
@@ -2169,7 +2169,7 @@ function QrSection({
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <label className="block min-w-0 text-sm sm:w-36">
-                  <span className="mb-1.5 block text-xs font-medium text-[var(--ink-soft)]">Quantas mesas</span>
+                  <span className="mb-1.5 block text-xs font-medium text-(--ink-soft)">Quantas mesas</span>
                   <input
                     className={`${menuField} w-full`}
                     inputMode="numeric"
@@ -2183,13 +2183,13 @@ function QrSection({
                   disabled={saving || !tableCount || Number(tableCount) < 1}
                   onClick={onCreateTables}
                 >
-                  <SubmitLabel loading={saving} idle="Criar mesas e gerar QR" busy="A criar…" />
+                  <SubmitLabel loading={saving} idle="Criar mesas e gerar QR" busy="A criarâ€¦" />
                 </button>
               </div>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex flex-col gap-3 rounded-xl border border-[var(--dash-card-border)] bg-[#faf7f2]/70 px-3.5 py-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-col gap-3 rounded-xl border border-(--dash-card-border) bg-[#faf7f2]/70 px-3.5 py-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <FilterChip active={effectiveFilter === "ALL"} onClick={() => setTableFilter("ALL")}>
                     Todas ({tables.length})
@@ -2210,7 +2210,7 @@ function QrSection({
                       type="button"
                       disabled={saving}
                       onClick={() => onSetTablesActive(tables, true)}
-                      className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--forest)] transition hover:bg-[#1f3d32]/10 disabled:opacity-40"
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-(--forest) transition hover:bg-[#1f3d32]/10 disabled:opacity-40"
                     >
                       Ativar todas
                     </button>
@@ -2220,13 +2220,13 @@ function QrSection({
                       type="button"
                       disabled={saving}
                       onClick={() => onSetTablesActive(tables, false)}
-                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-soft)] transition hover:bg-black/5 hover:text-[var(--ink)] disabled:opacity-40"
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-(--ink-soft) transition hover:bg-black/5 hover:text-(--ink) disabled:opacity-40"
                     >
                       Desativar todas
                     </button>
                   ) : null}
 
-                  <span className="hidden h-4 w-px bg-[var(--dash-card-border)] sm:inline-block" aria-hidden />
+                  <span className="hidden h-4 w-px bg-(--dash-card-border) sm:inline-block" aria-hidden />
 
                   <div className="flex items-center gap-1.5">
                     <label className="sr-only" htmlFor="add-tables-count">
@@ -2237,7 +2237,7 @@ function QrSection({
                       className={`${menuField} h-8 w-16 px-2 py-1 text-center text-xs`}
                       inputMode="numeric"
                       value={tableCount}
-                      aria-label="Número de mesas a acrescentar"
+                      aria-label="NÃºmero de mesas a acrescentar"
                       onChange={(event) => onTableCount(event.target.value.replace(/\D/g, ""))}
                     />
                     <button
@@ -2247,7 +2247,7 @@ function QrSection({
                       onClick={onCreateTables}
                     >
                       <Plus className="size-3.5" aria-hidden />
-                      <SubmitLabel loading={saving} idle="Adicionar" busy="A criar…" />
+                      <SubmitLabel loading={saving} idle="Adicionar" busy="A criarâ€¦" />
                     </button>
                   </div>
                 </div>
@@ -2311,11 +2311,11 @@ function TableQrTile({
 
   function printQr() {
     if (!dataUrl) {
-      notifyError("O QR ainda está a gerar.");
+      notifyError("O QR ainda estÃ¡ a gerar.");
       return;
     }
     openQrPrintWindow({
-      title: `Mesa ${table.number} — ${restaurantName}`,
+      title: `Mesa ${table.number} â€” ${restaurantName}`,
       restaurantName,
       publicPath,
       items: [{ label: `Mesa ${table.number}`, dataUrl }],
@@ -2324,7 +2324,7 @@ function TableQrTile({
 
   function downloadQr() {
     if (!dataUrl) {
-      notifyError("O QR ainda está a gerar.");
+      notifyError("O QR ainda estÃ¡ a gerar.");
       return;
     }
     const link = document.createElement("a");
@@ -2340,7 +2340,7 @@ function TableQrTile({
     >
       <div className="mb-2.5 flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold text-[var(--ink)]">Mesa {table.number}</p>
+          <p className="text-sm font-semibold text-(--ink)">Mesa {table.number}</p>
           <StatusBadge tone={table.active ? "emerald" : "slate"}>{table.active ? "Ativa" : "Inativa"}</StatusBadge>
         </div>
         <RowMenu variant="dashboard">
@@ -2381,13 +2381,13 @@ function TableQrTile({
         />
       </button>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[var(--dash-card-border)] pt-2">
-        <p className="truncate font-mono text-[10px] text-[var(--ink-soft)]">{publicPath}?mesa=…</p>
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-(--dash-card-border) pt-2">
+        <p className="truncate font-mono text-[10px] text-(--ink-soft)">{publicPath}?mesa=â€¦</p>
         <button
           type="button"
           onClick={printQr}
           title={`Imprimir Mesa ${table.number}`}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-soft)] transition hover:bg-[#faf7f2] hover:text-[var(--ink)]"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-(--ink-soft) transition hover:bg-[#faf7f2] hover:text-(--ink)"
         >
           <Printer className="size-3" aria-hidden />
           Imprimir
@@ -2422,11 +2422,11 @@ function QrCard({
 
   function printSingle() {
     if (!dataUrl) {
-      notifyError("O QR ainda está a gerar.");
+      notifyError("O QR ainda estÃ¡ a gerar.");
       return;
     }
     openQrPrintWindow({
-      title: `Mesa ${table.number} — ${restaurantName}`,
+      title: `Mesa ${table.number} â€” ${restaurantName}`,
       restaurantName,
       publicPath: `/m/${slug}`,
       items: [{ label: `Mesa ${table.number}`, dataUrl }],
@@ -2445,11 +2445,11 @@ function QrCard({
           onReady={onReady}
         />
       </div>
-      <div className="rounded-xl border border-[var(--dash-card-border)] bg-[#faf7f2] px-3 py-2 text-left">
-        <p className="truncate font-mono text-xs font-semibold text-[var(--ink)]">/m/{slug}?mesa=…</p>
-        {host ? <p className="mt-0.5 truncate font-mono text-[10px] text-[var(--ink-soft)]/75">{host}</p> : null}
+      <div className="rounded-xl border border-(--dash-card-border) bg-[#faf7f2] px-3 py-2 text-left">
+        <p className="truncate font-mono text-xs font-semibold text-(--ink)">/m/{slug}?mesa=â€¦</p>
+        {host ? <p className="mt-0.5 truncate font-mono text-[10px] text-(--ink-soft)/75">{host}</p> : null}
       </div>
-      {!table.active ? <p className="text-sm text-rose-700">Esta mesa está inativa. O QR público não abre.</p> : null}
+      {!table.active ? <p className="text-sm text-rose-700">Esta mesa estÃ¡ inativa. O QR pÃºblico nÃ£o abre.</p> : null}
       {dataUrl ? (
         <div className="flex justify-center gap-2">
           <a href={dataUrl} download={`mesa-${table.number}.png`} className="dashboard-btn-forest text-xs">
@@ -2494,10 +2494,10 @@ function TeamPanel({
       await api("/api/auth/invite", { body: { name, email, role: inviteRole } });
       setName("");
       setEmail("");
-      notifySuccess("Convite enviado. A pessoa usa o código do email para escolher a palavra-passe.");
+      notifySuccess("Convite enviado. A pessoa usa o cÃ³digo do email para escolher a palavra-passe.");
       await onRefresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível convidar.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel convidar.");
     } finally {
       setSaving(false);
     }
@@ -2509,16 +2509,16 @@ function TeamPanel({
       notifySuccess(member.active ? "Conta desativada." : "Conta reativada.");
       await onRefresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel atualizar.");
     }
   }
 
   return (
     <div className="space-y-4">
       <article className="dashboard-card rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-[var(--ink)]">Convidar funcionário</h2>
-        <p className="mt-1 text-xs text-[var(--ink-soft)]">
-          A cozinha abre o KDS e marca pratos esgotados. O gestor configura o estabelecimento, a equipa e a subscrição.
+        <h2 className="text-sm font-semibold text-(--ink)">Convidar funcionÃ¡rio</h2>
+        <p className="mt-1 text-xs text-(--ink-soft)">
+          A cozinha abre o KDS e marca pratos esgotados. O gestor configura o estabelecimento, a equipa e a subscriÃ§Ã£o.
         </p>
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(10rem,11rem)_auto] lg:items-end">
           <input
@@ -2543,21 +2543,21 @@ function TeamPanel({
             <option value="ADMIN">Gestor</option>
           </select>
           <button type="button" className="dashboard-btn-forest h-10 text-sm" disabled={saving} onClick={() => void invite()}>
-            <SubmitLabel loading={saving} idle="Enviar convite" busy="A enviar…" />
+            <SubmitLabel loading={saving} idle="Enviar convite" busy="A enviarâ€¦" />
           </button>
         </div>
       </article>
 
       <div>
         <DataTableToolbar>
-          <p className="text-xs text-[var(--ink-soft)]">
+          <p className="text-xs text-(--ink-soft)">
             {team.length} {team.length === 1 ? "conta" : "contas"} na equipa
           </p>
         </DataTableToolbar>
         <DataTable
           columns={[
             { key: "pessoa", header: "Pessoa" },
-            { key: "funcao", header: "Função" },
+            { key: "funcao", header: "FunÃ§Ã£o" },
             { key: "estado", header: "Estado" },
             { key: "acoes", header: "", align: "right", className: "w-12" },
           ]}
@@ -2569,7 +2569,7 @@ function TeamPanel({
                 pessoa: (
                   <div>
                     <p className="text-sm font-medium">{member.name}</p>
-                    <p className="text-[11px] text-[var(--ink-soft)]">{member.email}</p>
+                    <p className="text-[11px] text-(--ink-soft)">{member.email}</p>
                   </div>
                 ),
                 funcao: <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>,
@@ -2593,8 +2593,8 @@ function TeamPanel({
             };
           })}
           loading={loading}
-          emptyTitle="Ainda não há membros na equipa"
-          emptyDescription="Convida um gestor ou alguém da cozinha para começar."
+          emptyTitle="Ainda nÃ£o hÃ¡ membros na equipa"
+          emptyDescription="Convida um gestor ou alguÃ©m da cozinha para comeÃ§ar."
         />
       </div>
     </div>
@@ -2604,10 +2604,10 @@ function TeamPanel({
 const dashControl =
   "w-full rounded-xl border border-[rgba(16,36,28,0.22)] bg-white px-3 py-2.5 text-sm text-[#122b22] outline-none ring-[#1f3d32]/15 placeholder:text-[#6b7a72] focus:border-[#1f3d32] focus:ring-2";
 
-const dashTextarea = `${dashControl} min-h-[4.5rem] resize-y leading-relaxed`;
+const dashTextarea = `${dashControl} min-h-18 resize-y leading-relaxed`;
 
 const menuField =
-  "dashboard-menu-field w-full rounded-lg px-3 text-sm ring-[var(--forest)]/20 focus:ring-2";
+  "dashboard-menu-field w-full rounded-lg px-3 text-sm ring-(--forest)/20 focus:ring-2";
 
 function DashField({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -2686,7 +2686,7 @@ function IconAction({
 }) {
   const toneClass =
     tone === "light"
-      ? "bg-[rgba(16,36,28,0.06)] text-[var(--ink-soft)] hover:bg-[rgba(16,36,28,0.1)]"
+      ? "bg-[rgba(16,36,28,0.06)] text-(--ink-soft) hover:bg-[rgba(16,36,28,0.1)]"
       : "bg-white/5 text-slate-300 hover:bg-white/10";
   return (
     <button
@@ -2722,7 +2722,7 @@ function DishThumb({
       />
     );
   }
-  const placeholder = light ? "bg-[var(--cream)] text-[var(--ink-soft)]" : "bg-white/5 text-white/70";
+  const placeholder = light ? "bg-(--cream) text-(--ink-soft)" : "bg-white/5 text-white/70";
   return (
     <div
       className={`grid ${box} shrink-0 place-items-center rounded-xl font-semibold ${placeholder} ${item.soldOut ? "opacity-50" : ""}`}

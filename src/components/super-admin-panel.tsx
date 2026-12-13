@@ -62,7 +62,7 @@ type AccessDraft = {
 };
 
 const SUBSCRIPTION_LABEL = {
-  NONE: "Sem subscrição",
+  NONE: "Sem subscriÃ§Ã£o",
   INCOMPLETE: "Por concluir",
   ACTIVE: "Ativa",
   PAST_DUE: "Em atraso",
@@ -70,11 +70,11 @@ const SUBSCRIPTION_LABEL = {
 } as const;
 
 const NAV: { id: PanelTab; label: string; description: string; icon: LucideIcon }[] = [
-  { id: "restaurants", label: "Restaurantes", description: "Tenants, subscrição e estado de cada estabelecimento.", icon: Store },
-  { id: "users", label: "Utilizadores", description: "Contas da plataforma, à parte de cada restaurante.", icon: Users },
-  { id: "connections", label: "Ligações", description: "Cozinha, menu público e mesas com o socket aberto.", icon: Radio },
-  { id: "audit", label: "Auditoria", description: "Ações sensíveis feitas por um super-admin.", icon: ScrollText },
-  { id: "settings", label: "Definições", description: "Fuso horário, moeda e línguas predefinidas.", icon: Settings2 },
+  { id: "restaurants", label: "Restaurantes", description: "Tenants, subscriÃ§Ã£o e estado de cada estabelecimento.", icon: Store },
+  { id: "users", label: "Utilizadores", description: "Contas da plataforma, Ã  parte de cada restaurante.", icon: Users },
+  { id: "connections", label: "LigaÃ§Ãµes", description: "Cozinha, menu pÃºblico e mesas com o socket aberto.", icon: Radio },
+  { id: "audit", label: "Auditoria", description: "AÃ§Ãµes sensÃ­veis feitas por um super-admin.", icon: ScrollText },
+  { id: "settings", label: "DefiniÃ§Ãµes", description: "Fuso horÃ¡rio, moeda e lÃ­nguas predefinidas.", icon: Settings2 },
 ];
 
 const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
@@ -169,7 +169,7 @@ function GestorPicker({
             required
             minLength={2}
             autoComplete="off"
-            placeholder={loading ? "A ler os gestores…" : "Nome de um gestor"}
+            placeholder={loading ? "A ler os gestoresâ€¦" : "Nome de um gestor"}
             onFocus={() => setOpen(true)}
             onBlur={() => {
               window.setTimeout(() => {
@@ -186,7 +186,7 @@ function GestorPicker({
           {open ? (
             <ul className="absolute z-10 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-[rgba(31,61,50,0.16)] bg-white py-1 text-[#122b22] shadow-lg">
               {matches.length === 0 ? (
-                <li className="px-3 py-2 text-sm text-[#6b7a72]">{loading ? "A ler os gestores…" : "Nenhum gestor com este nome. Podes escrever um email novo."}</li>
+                <li className="px-3 py-2 text-sm text-[#6b7a72]">{loading ? "A ler os gestoresâ€¦" : "Nenhum gestor com este nome. Podes escrever um email novo."}</li>
               ) : (
                 matches.map((user) => (
                   <li key={user.id}>
@@ -202,7 +202,7 @@ function GestorPicker({
                       <span className="font-medium">{user.name}</span>
                       <span className="text-xs text-[#3d5246]">
                         {user.email}
-                        {user.restaurant ? ` · ${user.restaurant.name}` : " · sem restaurante"}
+                        {user.restaurant ? ` Â· ${user.restaurant.name}` : " Â· sem restaurante"}
                       </span>
                     </button>
                   </li>
@@ -214,7 +214,7 @@ function GestorPicker({
       </DrawerField>
       <DrawerField label="Email do gestor">
         <input
-          className={`${dashField} ${chosen ? "cursor-not-allowed !bg-[#faf7f2] !text-[#3d5246]" : ""}`}
+          className={`${dashField} ${chosen ? "cursor-not-allowed bg-[#faf7f2]! text-[#3d5246]!" : ""}`}
           type="email"
           value={email}
           required
@@ -264,7 +264,7 @@ export function SuperAdminPanel() {
     platformQuery.error instanceof ApiError
       ? platformQuery.error.message
       : platformQuery.error
-        ? "Não foi possível ler a plataforma."
+        ? "NÃ£o foi possÃ­vel ler a plataforma."
         : null;
   useErrorToast(loadError);
 
@@ -306,7 +306,7 @@ export function SuperAdminPanel() {
         await api(`/api/restaurants/${id}/suspension`, { method: "PATCH", body: { suspended } });
         notifySuccess(suspended ? "Conta suspensa." : "Conta reativada.");
       } catch (reason) {
-        notifyError(reason instanceof ApiError ? reason.message : "Não foi possível alterar o estado.");
+        notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel alterar o estado.");
         await refresh();
       } finally {
         setBusyId(null);
@@ -322,7 +322,7 @@ export function SuperAdminPanel() {
     try {
       const logoUrl = draft.logoUrl.trim();
       if (draft.purpose === "create" && logoUrl && !/^https?:\/\//.test(logoUrl)) {
-        notifyError("O logótipo tem de ser um URL http ou https.");
+        notifyError("O logÃ³tipo tem de ser um URL http ou https.");
         setSaving(false);
         return;
       }
@@ -348,7 +348,7 @@ export function SuperAdminPanel() {
       setDraft(null);
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível gravar o restaurante.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel gravar o restaurante.");
     } finally {
       setSaving(false);
     }
@@ -360,7 +360,7 @@ export function SuperAdminPanel() {
     const maxTables = access.maxTables.trim();
     const parsedLimit = maxTables === "" ? null : Number(maxTables);
     if (parsedLimit !== null && (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 500)) {
-      notifyError("O máximo de mesas tem de ficar vazio ou entre 1 e 500.");
+      notifyError("O mÃ¡ximo de mesas tem de ficar vazio ou entre 1 e 500.");
       return;
     }
     setSaving(true);
@@ -377,10 +377,10 @@ export function SuperAdminPanel() {
         },
       });
       setAccess(null);
-      notifySuccess("Subscrição atualizada.");
+      notifySuccess("SubscriÃ§Ã£o atualizada.");
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar o plano.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel atualizar o plano.");
     } finally {
       setSaving(false);
     }
@@ -392,7 +392,7 @@ export function SuperAdminPanel() {
         const account = await startImpersonation(userId);
         router.push(homeFor(account.role));
       } catch (reason) {
-        notifyError(reason instanceof ApiError ? reason.message : "Não foi possível entrar nesta conta.");
+        notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel entrar nesta conta.");
       }
     },
     [router],
@@ -408,7 +408,7 @@ export function SuperAdminPanel() {
       notifySuccess(archived ? "Restaurante arquivado." : "Restaurante restaurado.");
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível arquivar o restaurante.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel arquivar o restaurante.");
     } finally {
       setBusyId(null);
     }
@@ -430,7 +430,7 @@ export function SuperAdminPanel() {
         await refresh();
         return;
       }
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível eliminar o restaurante.");
+      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel eliminar o restaurante.");
     } finally {
       setBusyId(null);
     }
@@ -439,7 +439,7 @@ export function SuperAdminPanel() {
   const metrics = snapshot?.metrics;
   const section = NAV.find((item) => item.id === tab) ?? NAV[0];
   const clientReady = useClientReady();
-  const healthLabel = !clientReady || health === "loading" ? "A verificar a API" : health === "ok" ? "API operacional" : "API indisponível";
+  const healthLabel = !clientReady || health === "loading" ? "A verificar a API" : health === "ok" ? "API operacional" : "API indisponÃ­vel";
   const typedDelete = deletePhrase.trim().toLowerCase();
   const deleteReady = pendingDelete
     ? typedDelete === pendingDelete.name.trim().toLowerCase() || typedDelete === pendingDelete.slug.trim().toLowerCase()
@@ -472,32 +472,32 @@ export function SuperAdminPanel() {
           id: restaurant.id,
           cells: {
             restaurant: (
-              <div className="min-w-[11rem]">
-                <p className="text-sm font-semibold text-[var(--ink)]">{restaurant.name}</p>
-                <p className="font-mono text-[11px] text-[var(--ink-soft)]">/m/{restaurant.slug}</p>
+              <div className="min-w-44">
+                <p className="text-sm font-semibold text-(--ink)">{restaurant.name}</p>
+                <p className="font-mono text-[11px] text-(--ink-soft)">/m/{restaurant.slug}</p>
               </div>
             ),
             gestor: (
-              <div className="min-w-[9rem]">
-                <p className="text-sm font-medium text-[var(--ink)]">{restaurant.admin?.name ?? "Sem gestor"}</p>
-                <p className="truncate text-[11px] text-[var(--ink-soft)]">{restaurant.admin?.email ?? "—"}</p>
+              <div className="min-w-36">
+                <p className="text-sm font-medium text-(--ink)">{restaurant.admin?.name ?? "Sem gestor"}</p>
+                <p className="truncate text-[11px] text-(--ink-soft)">{restaurant.admin?.email ?? "â€”"}</p>
               </div>
             ),
             subscricao: (
               <div className="space-y-1">
-                <p className="text-sm font-medium text-[var(--ink)]">{planLabel(restaurant.plan)}</p>
+                <p className="text-sm font-medium text-(--ink)">{planLabel(restaurant.plan)}</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <StatusBadge tone={subscriptionTone}>{SUBSCRIPTION_LABEL[restaurant.subscriptionStatus]}</StatusBadge>
                   {restaurant.subscriptionStatus === "ACTIVE" && restaurant.planLocked ? (
-                    <span className="text-[11px] text-[var(--ink-soft)]">Plano fixo</span>
+                    <span className="text-[11px] text-(--ink-soft)">Plano fixo</span>
                   ) : null}
                 </div>
               </div>
             ),
             estado: <StatusBadge tone={account.tone}>{account.label}</StatusBadge>,
             atividade: (
-              <p className="tabular-nums text-xs text-[var(--ink-soft)]">
-                {countLabel(restaurant._count.orders, "pedido", "pedidos")} ·{" "}
+              <p className="tabular-nums text-xs text-(--ink-soft)">
+                {countLabel(restaurant._count.orders, "pedido", "pedidos")} Â·{" "}
                 {countLabel(restaurant._count.tables, "mesa", "mesas")}
               </p>
             ),
@@ -638,7 +638,7 @@ export function SuperAdminPanel() {
         title={section.label}
         description={section.description}
         footer={
-          <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-2 text-xs text-[#faf7f2]/80">
+          <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/6 px-2.5 py-2 text-xs text-[#faf7f2]/80">
             <Activity className={`size-3.5 shrink-0 ${health === "ok" ? "text-emerald-300" : "text-amber-300"}`} />
             <span className="truncate">{healthLabel}</span>
           </div>
@@ -663,7 +663,7 @@ export function SuperAdminPanel() {
                 loading={platformQuery.isPending}
                 icon={<Euro className="size-4" />}
                 label="MRR"
-                value={metrics ? money(metrics.mrr) : "—"}
+                value={metrics ? money(metrics.mrr) : "â€”"}
                 trend={{ label: `${metrics?.ordersToday ?? 0} pedidos hoje`, tone: "flat" }}
                 emphasis
               />
@@ -671,9 +671,9 @@ export function SuperAdminPanel() {
                 loading={platformQuery.isPending}
                 icon={<Store className="size-4" />}
                 label="Restaurantes ativos"
-                value={metrics ? String(metrics.activeRestaurants) : "—"}
+                value={metrics ? String(metrics.activeRestaurants) : "â€”"}
                 trend={{
-                  label: metrics ? `${metrics.suspendedRestaurants} suspensos` : "—",
+                  label: metrics ? `${metrics.suspendedRestaurants} suspensos` : "â€”",
                   tone: "flat",
                 }}
               />
@@ -682,7 +682,7 @@ export function SuperAdminPanel() {
                 icon={<UserPlus className="size-4" />}
                 label="Novos registos"
                 value={String(newThisMonth)}
-                trend={{ label: "Este mês", tone: newThisMonth > 0 ? "up" : "flat" }}
+                trend={{ label: "Este mÃªs", tone: newThisMonth > 0 ? "up" : "flat" }}
               />
             </section>
 
@@ -690,7 +690,7 @@ export function SuperAdminPanel() {
               <DataTableToolbar>
                 <div className="relative w-full sm:w-72">
                   <Search
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--ink-soft)]"
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--ink-soft)"
                     aria-hidden
                   />
                   <input
@@ -714,7 +714,7 @@ export function SuperAdminPanel() {
                 columns={[
                   { key: "restaurant", header: "Restaurante" },
                   { key: "gestor", header: "Gestor" },
-                  { key: "subscricao", header: "Subscrição" },
+                  { key: "subscricao", header: "SubscriÃ§Ã£o" },
                   { key: "estado", header: "Estado" },
                   { key: "atividade", header: "Atividade" },
                   { key: "acoes", header: "", align: "right", className: "w-12" },
@@ -746,20 +746,20 @@ export function SuperAdminPanel() {
       <Sheet open={draft !== null} onOpenChange={(open) => { if (!open) setDraft(null); }}>
         <SheetContent
           side="right"
-          className="dashboard-drawer flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] !bg-[#faf7f2] p-0 !text-[#122b22] shadow-2xl sm:!max-w-md"
+          className="dashboard-drawer flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] bg-[#faf7f2]! p-0 text-[#122b22]! shadow-2xl sm:max-w-md!"
         >
           {draft ? (
             <form onSubmit={(event) => void saveTenant(event)} className="flex h-full flex-col">
               <SheetHeader className="shrink-0 border-b border-[rgba(31,61,50,0.12)] bg-white px-6 py-5 text-left">
-                <SheetTitle className="!text-xl !font-semibold !tracking-tight !text-[#122b22]">
+                <SheetTitle className="text-xl! font-semibold! tracking-tight! text-[#122b22]!">
                   {draft.purpose === "admin" ? "Associar gestor" : draft.purpose === "edit" ? "Editar restaurante" : "Novo restaurante"}
                 </SheetTitle>
-                <SheetDescription className="!text-[#3d5246]">
+                <SheetDescription className="text-[#3d5246]!">
                   {draft.purpose === "edit"
-                    ? "O nome e o slug são a identidade do tenant. Cores, menu e equipa ficam com o gestor."
+                    ? "O nome e o slug sÃ£o a identidade do tenant. Cores, menu e equipa ficam com o gestor."
                     : draft.purpose === "admin"
                       ? "Escolhe um gestor existente ou cria uma conta nova."
-                      : "Cria o tenant e associa o gestor responsável."}
+                      : "Cria o tenant e associa o gestor responsÃ¡vel."}
                 </SheetDescription>
               </SheetHeader>
               <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
@@ -791,7 +791,7 @@ export function SuperAdminPanel() {
                   </>
                 )}
                 {draft.purpose === "create" ? (
-                  <ImageField variant="dashboard" label="Logótipo" kind="logo" value={draft.logoUrl} onChange={(logoUrl) => setDraft({ ...draft, logoUrl })} />
+                  <ImageField variant="dashboard" label="LogÃ³tipo" kind="logo" value={draft.logoUrl} onChange={(logoUrl) => setDraft({ ...draft, logoUrl })} />
                 ) : null}
                 {draft.purpose === "edit" ? null : (
                   <>
@@ -805,7 +805,7 @@ export function SuperAdminPanel() {
                       onPick={(user) => setDraft({ ...draft, adminName: user.name, adminEmail: user.email })}
                     />
                     <p className="rounded-xl border border-[rgba(31,61,50,0.12)] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-[#3d5246]">
-                      Escolhe um gestor existente para preencher o email. Um nome novo recebe um código para definir a password. Uma conta sem
+                      Escolhe um gestor existente para preencher o email. Um nome novo recebe um cÃ³digo para definir a password. Uma conta sem
                       restaurante fica associada e entra com a password atual.
                     </p>
                   </>
@@ -816,7 +816,7 @@ export function SuperAdminPanel() {
                   Cancelar
                 </button>
                 <button type="submit" className="dashboard-btn-forest text-sm" disabled={saving}>
-                  <SubmitLabel loading={saving} idle="Guardar" busy="A gravar…" />
+                  <SubmitLabel loading={saving} idle="Guardar" busy="A gravarâ€¦" />
                 </button>
               </SheetFooter>
             </form>
@@ -827,33 +827,33 @@ export function SuperAdminPanel() {
       <Sheet open={access !== null} onOpenChange={(open) => { if (!open) setAccess(null); }}>
         <SheetContent
           side="right"
-          className="dashboard-drawer flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] !bg-[#faf7f2] p-0 !text-[#122b22] shadow-2xl sm:!max-w-md"
+          className="dashboard-drawer flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] bg-[#faf7f2]! p-0 text-[#122b22]! shadow-2xl sm:max-w-md!"
         >
           {access ? (
             <form onSubmit={(event) => void saveAccess(event)} className="flex h-full flex-col">
               <SheetHeader className="shrink-0 border-b border-[rgba(31,61,50,0.12)] bg-white px-6 py-5 text-left">
-                <SheetTitle className="!text-xl !font-semibold !tracking-tight !text-[#122b22]">
-                  Acesso · {access.name}
+                <SheetTitle className="text-xl! font-semibold! tracking-tight! text-[#122b22]!">
+                  Acesso Â· {access.name}
                 </SheetTitle>
-                <SheetDescription className="!text-[#3d5246]">
-                  Subscrição, limites e flags do tenant. O preço vem do Stripe.
+                <SheetDescription className="text-[#3d5246]!">
+                  SubscriÃ§Ã£o, limites e flags do tenant. O preÃ§o vem do Stripe.
                 </SheetDescription>
               </SheetHeader>
               <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                <DrawerField label="Estado da subscrição">
+                <DrawerField label="Estado da subscriÃ§Ã£o">
                   <select
                     className={dashField}
                     value={access.subscriptionStatus}
                     onChange={(event) => setAccess({ ...access, subscriptionStatus: event.target.value as SubscriptionStatus })}
                   >
-                    <option value="NONE">Sem subscrição</option>
+                    <option value="NONE">Sem subscriÃ§Ã£o</option>
                     <option value="INCOMPLETE">Por concluir</option>
                     <option value="ACTIVE">Ativa</option>
                     <option value="PAST_DUE">Em atraso</option>
                     <option value="CANCELED">Cancelada</option>
                   </select>
                 </DrawerField>
-                <DrawerField label="Máximo de mesas ativas">
+                <DrawerField label="MÃ¡ximo de mesas ativas">
                   <input
                     className={dashField}
                     inputMode="numeric"
@@ -888,12 +888,12 @@ export function SuperAdminPanel() {
                       checked={access.smartCategoriesEnabled}
                       onChange={(event) => setAccess({ ...access, smartCategoriesEnabled: event.target.checked })}
                     />
-                    Categorias com horário e sugestões
+                    Categorias com horÃ¡rio e sugestÃµes
                   </label>
                 </div>
                 <p className="rounded-xl border border-[rgba(31,61,50,0.12)] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-[#3d5246]">
-                  Um estado Ativa entra no MRR ao preço mensal. Em atraso, o estabelecimento público fica aberto três dias e depois fecha. Sem o
-                  bloqueio, o próximo evento Stripe volta a escrever o estado.
+                  Um estado Ativa entra no MRR ao preÃ§o mensal. Em atraso, o estabelecimento pÃºblico fica aberto trÃªs dias e depois fecha. Sem o
+                  bloqueio, o prÃ³ximo evento Stripe volta a escrever o estado.
                 </p>
               </div>
               <SheetFooter className="shrink-0 flex-row justify-end gap-2 border-t border-[rgba(31,61,50,0.12)] bg-white px-6 py-4">
@@ -901,7 +901,7 @@ export function SuperAdminPanel() {
                   Cancelar
                 </button>
                 <button type="submit" className="dashboard-btn-forest text-sm" disabled={saving}>
-                  <SubmitLabel loading={saving} idle="Guardar" busy="A gravar…" />
+                  <SubmitLabel loading={saving} idle="Guardar" busy="A gravarâ€¦" />
                 </button>
               </SheetFooter>
             </form>
@@ -922,8 +922,8 @@ export function SuperAdminPanel() {
                 <DialogTitle>{pendingArchive.archived ? `Arquivar ${pendingArchive.name}` : `Restaurar ${pendingArchive.name}`}</DialogTitle>
                 <DialogDescription>
                   {pendingArchive.archived
-                    ? "O QR público deixa de abrir. O restaurante pode ser restaurado mais tarde."
-                    : "O restaurante volta a ficar disponível na plataforma."}
+                    ? "O QR pÃºblico deixa de abrir. O restaurante pode ser restaurado mais tarde."
+                    : "O restaurante volta a ficar disponÃ­vel na plataforma."}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -939,7 +939,7 @@ export function SuperAdminPanel() {
                   <SubmitLabel
                     loading={busyId === pendingArchive.id}
                     idle={pendingArchive.archived ? "Arquivar" : "Restaurar"}
-                    busy="A processar…"
+                    busy="A processarâ€¦"
                   />
                 </button>
               </DialogFooter>
@@ -968,7 +968,7 @@ export function SuperAdminPanel() {
             >
               <DialogHeader>
                 <DialogTitle>Eliminar {pendingDelete.name}</DialogTitle>
-                <DialogDescription>A equipa, as mesas, o menu e os pedidos são apagados. Não dá para restaurar.</DialogDescription>
+                <DialogDescription>A equipa, as mesas, o menu e os pedidos sÃ£o apagados. NÃ£o dÃ¡ para restaurar.</DialogDescription>
               </DialogHeader>
               <DrawerField label="Confirma com o nome ou o slug">
                 <input
@@ -996,7 +996,7 @@ export function SuperAdminPanel() {
                   Cancelar
                 </button>
                 <button type="submit" className={dangerButtonClass} disabled={!deleteReady || busyId === pendingDelete.id}>
-                  <SubmitLabel loading={busyId === pendingDelete.id} idle="Eliminar de vez" busy="A eliminar…" />
+                  <SubmitLabel loading={busyId === pendingDelete.id} idle="Eliminar de vez" busy="A eliminarâ€¦" />
                 </button>
               </DialogFooter>
             </form>

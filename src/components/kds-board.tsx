@@ -460,9 +460,9 @@ export function KdsBoard() {
             return (
               <section
                 key={column.status}
-                className="flex min-h-[22rem] flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] md:min-h-0"
+                className="flex min-h-88 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/4 md:min-h-0"
               >
-                <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-4 py-3">
+                <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-white/3 px-4 py-3">
                   <div className="flex items-center gap-2.5">
                     <span className={`size-2.5 shrink-0 rounded-full ${column.dotClass}`} aria-hidden />
                     <h2 className="text-base font-semibold tracking-tight text-[#faf7f2]">{column.title}</h2>
@@ -479,7 +479,7 @@ export function KdsBoard() {
                 <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3">
                   {cards.length === 0 ? (
                     <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-4 py-12 text-center">
-                      <div className="grid size-11 place-items-center rounded-2xl border border-white/10 bg-white/[0.04]">
+                      <div className="grid size-11 place-items-center rounded-2xl border border-white/10 bg-white/4">
                         {columnEmptyIcon(column.status)}
                       </div>
                       <p className="text-sm font-medium text-[#faf7f2]/55">{column.emptyText}</p>

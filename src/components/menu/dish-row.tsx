@@ -40,7 +40,7 @@ export function QuantityControl({
     ? "bg-[color-mix(in_srgb,var(--menu-accent,#10b981)_18%,white)] text-[var(--menu-primary,#1f3d32)] dark:bg-[color-mix(in_srgb,var(--menu-accent,#10b981)_22%,transparent)] dark:text-white"
     : "bg-gray-100 text-black dark:bg-white/10 dark:text-white";
   return (
-    <div className={`flex h-8 items-center overflow-hidden rounded-full transition-[width] duration-200 ease-out ${shell} ${open ? "w-[5.5rem]" : "w-8"}`}>
+    <div className={`flex h-8 items-center overflow-hidden rounded-full transition-[width] duration-200 ease-out ${shell} ${open ? "w-22" : "w-8"}`}>
       {open ? (
         <>
           <button type="button" aria-label="Diminuir" onClick={onRemove} className="grid size-8 shrink-0 place-items-center">

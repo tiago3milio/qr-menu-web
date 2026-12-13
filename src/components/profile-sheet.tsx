@@ -105,12 +105,12 @@ export function ProfileSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="dashboard-drawer flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] !bg-[#faf7f2] p-0 !text-[#122b22] shadow-2xl sm:!max-w-lg"
+        className="dashboard-drawer flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] bg-[#faf7f2]! p-0 text-[#122b22]! shadow-2xl sm:max-w-lg!"
       >
         <SheetHeader className="shrink-0 border-b border-[rgba(31,61,50,0.12)] bg-white px-6 py-5 text-left">
           <div className="flex items-center justify-between gap-3 pr-8">
             <SheetTitle
-              className="!text-2xl !font-medium !tracking-[-0.02em] !text-[#122b22]"
+              className="text-2xl! font-medium! tracking-[-0.02em]! text-[#122b22]!"
               style={{ fontFamily: "var(--font-display), serif" }}
             >
               O meu perfil
@@ -121,7 +121,7 @@ export function ProfileSheet({
               </span>
             ) : null}
           </div>
-          <SheetDescription className="!text-sm !text-[#3d5246]">
+          <SheetDescription className="text-sm! text-[#3d5246]!">
             Gere os teus dados pessoais e a segurança da tua conta.
           </SheetDescription>
         </SheetHeader>
@@ -236,7 +236,7 @@ function PersonalInfoSection({
             value={email}
             readOnly
             aria-readonly="true"
-            className={`${fieldInputClass} cursor-not-allowed !bg-[#faf7f2] !text-[#3d5246]`}
+            className={`${fieldInputClass} cursor-not-allowed bg-[#faf7f2]! text-[#3d5246]!`}
           />
           <p className="mt-1.5 text-xs text-[#6b7a72]">O email de acesso não pode ser alterado nesta secção.</p>
         </div>

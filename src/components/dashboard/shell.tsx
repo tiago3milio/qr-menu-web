@@ -76,8 +76,8 @@ export function DashboardShell({
     </nav>
   );
 
-  const sidebarWidth = collapsed ? "w-[76px]" : "w-[240px]";
-  const contentOffset = collapsed ? "lg:pl-[76px]" : "lg:pl-[240px]";
+  const sidebarWidth = collapsed ? "w-19" : "w-60";
+  const contentOffset = collapsed ? "lg:pl-19" : "lg:pl-60";
 
   const brandMark = (
     <EstablishmentLogo
@@ -96,7 +96,7 @@ export function DashboardShell({
       <aside
         className={`dashboard-sidebar fixed inset-y-0 left-0 z-30 hidden border-r lg:flex lg:flex-col ${sidebarWidth}`}
       >
-        <div className={`flex items-center gap-3 border-b border-[var(--dash-sidebar-border)] px-3 py-4 ${collapsed ? "justify-center" : ""}`}>
+        <div className={`flex items-center gap-3 border-b border-(--dash-sidebar-border) px-3 py-4 ${collapsed ? "justify-center" : ""}`}>
           {brandMark}
           {collapsed ? null : (
             <div className="min-w-0">
@@ -114,7 +114,7 @@ export function DashboardShell({
           )}
         </div>
         <div className="flex-1 overflow-y-auto p-2">{nav}</div>
-        <div className="space-y-2 border-t border-[var(--dash-sidebar-border)] p-2">
+        <div className="space-y-2 border-t border-(--dash-sidebar-border) p-2">
           {footer}
           <button
             type="button"
@@ -131,8 +131,8 @@ export function DashboardShell({
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" className="absolute inset-0 bg-black/60" aria-label="Fechar menu" onClick={() => setMobileOpen(false)} />
-          <aside className="dashboard-sidebar absolute inset-y-0 left-0 flex w-[260px] flex-col border-r">
-            <div className="flex items-center justify-between border-b border-[var(--dash-sidebar-border)] px-3 py-4">
+          <aside className="dashboard-sidebar absolute inset-y-0 left-0 flex w-65 flex-col border-r">
+            <div className="flex items-center justify-between border-b border-(--dash-sidebar-border) px-3 py-4">
               <div className="flex items-center gap-3">
                 {brandMark}
                 <div>
@@ -151,7 +151,7 @@ export function DashboardShell({
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-2">{nav}</div>
-            <div className="border-t border-[var(--dash-sidebar-border)] p-2">{footer}</div>
+            <div className="border-t border-(--dash-sidebar-border) p-2">{footer}</div>
           </aside>
         </div>
       ) : null}
@@ -162,7 +162,7 @@ export function DashboardShell({
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
-                className="grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--dash-card-border)] bg-white text-[var(--ink)] lg:!hidden"
+                className="grid size-9 shrink-0 place-items-center rounded-xl border border-(--dash-card-border) bg-white text-(--ink) lg:hidden!"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Abrir menu"
               >
@@ -178,7 +178,7 @@ export function DashboardShell({
                 fallbackIcon={brandIcon}
               />
               <div className="min-w-0">
-                <p className="dashboard-crumb truncate text-xs">{breadcrumbs.join(" › ")}</p>
+                <p className="dashboard-crumb truncate text-xs">{breadcrumbs.join(" â€º ")}</p>
                 <h1
                   className={`display truncate font-[560] ${displayTitle ? "text-2xl" : "text-lg font-semibold"}`}
                 >
@@ -195,7 +195,7 @@ export function DashboardShell({
             </div>
           </div>
         </header>
-        <main className="dashboard-main mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6">{children}</main>
+        <main className="dashboard-main mx-auto w-full max-w-400 flex-1 px-4 py-5 sm:px-6">{children}</main>
       </div>
     </div>
   );

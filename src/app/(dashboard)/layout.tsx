@@ -8,7 +8,7 @@ const display = Fraunces({ subsets: ["latin"], variable: "--font-display" });
 const sans = Outfit({ subsets: ["latin"], variable: "--font-marketing" });
 
 export const metadata: Metadata = {
-  title: "Área do restaurante",
+  title: "Ãrea do restaurante",
   robots: { index: false, follow: false },
 };
 
@@ -17,7 +17,7 @@ export const instant = false;
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`${display.variable} ${sans.variable} min-h-screen`}>
-      <Suspense fallback={<div className="grid min-h-screen place-items-center text-sm text-[var(--ink-soft)]">A abrir…</div>}>
+      <Suspense fallback={<div className="grid min-h-screen place-items-center text-sm text-(--ink-soft)">A abrirâ€¦</div>}>
         <SessionGate>
           <ImpersonationBanner />
           {children}

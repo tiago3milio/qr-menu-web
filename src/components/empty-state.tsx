@@ -19,8 +19,8 @@ export function EmptyState({
       ? "dashboard-empty-icon grid size-12 place-items-center rounded-2xl"
       : "grid size-12 place-items-center rounded-2xl border border-white/10 bg-white/5 text-emerald-300";
   const titleClass =
-    variant === "dashboard" ? "text-base font-semibold text-[var(--ink)]" : "text-base font-semibold text-slate-100";
-  const descClass = variant === "dashboard" ? "text-sm text-[var(--ink-soft)]" : "text-sm text-slate-400";
+    variant === "dashboard" ? "text-base font-semibold text-(--ink)" : "text-base font-semibold text-slate-100";
+  const descClass = variant === "dashboard" ? "text-sm text-(--ink-soft)" : "text-sm text-slate-400";
 
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">

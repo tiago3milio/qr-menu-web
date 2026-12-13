@@ -4,7 +4,7 @@ const tones = {
   rose: "border-rose-500/25 bg-rose-50 text-rose-800",
   sky: "border-sky-500/25 bg-sky-50 text-sky-900",
   violet: "border-violet-500/25 bg-violet-50 text-violet-900",
-  slate: "border-[var(--dash-card-border)] bg-[rgba(31,61,50,0.06)] text-[var(--ink-soft)]",
+  slate: "border-(--dash-card-border) bg-[rgba(31,61,50,0.06)] text-(--ink-soft)",
 } as const;
 
 export function StatusBadge({

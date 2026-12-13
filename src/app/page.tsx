@@ -6,7 +6,7 @@ import { MarketingShell } from "@/components/marketing-shell";
 
 export const metadata: Metadata = {
   title: { absolute: "QR Menu" },
-  description: "O cliente lê a ementa no telemóvel. O pedido aparece na cozinha. O estabelecimento fica na tua área.",
+  description: "O cliente lÃª a ementa no telemÃ³vel. O pedido aparece na cozinha. O estabelecimento fica na tua Ã¡rea.",
   alternates: { canonical: "/" },
 };
 
@@ -18,14 +18,14 @@ const courses = [
     name: "Entradas",
     dishes: [
       ["Couve salteada", "4,50"],
-      ["Pão e azeite", "2,00"],
+      ["PÃ£o e azeite", "2,00"],
     ],
   },
   {
     name: "Pratos",
     dishes: [
       ["Arroz de marisco", "18,00"],
-      ["Bacalhau à brás", "14,50"],
+      ["Bacalhau Ã  brÃ¡s", "14,50"],
     ],
   },
   {
@@ -35,14 +35,14 @@ const courses = [
 ];
 
 const moments = [
-  ["01", "Mesa", "O cliente abre o código da mesa, vê os preços e pede. Não cria conta nem instala nada."],
-  ["02", "Cozinha", "O pedido aparece no ecrã da cozinha e segue até sair para a sala."],
-  ["03", "Estabelecimento", "A ementa, a equipa e a mensalidade ficam na tua área."],
+  ["01", "Mesa", "O cliente abre o cÃ³digo da mesa, vÃª os preÃ§os e pede. NÃ£o cria conta nem instala nada."],
+  ["02", "Cozinha", "O pedido aparece no ecrÃ£ da cozinha e segue atÃ© sair para a sala."],
+  ["03", "Estabelecimento", "A ementa, a equipa e a mensalidade ficam na tua Ã¡rea."],
 ];
 
 const checks: { title: string; lines: string[] }[] = [
-  { title: "Na sala", lines: ["Um código em cada mesa", "Preços à vista", "O pedido sai do telemóvel"] },
-  { title: "Na cozinha", lines: ["Os pedidos entram ao vivo", "Vês o que ainda falta", "Um ecrã para o serviço"] },
+  { title: "Na sala", lines: ["Um cÃ³digo em cada mesa", "PreÃ§os Ã  vista", "O pedido sai do telemÃ³vel"] },
+  { title: "Na cozinha", lines: ["Os pedidos entram ao vivo", "VÃªs o que ainda falta", "Um ecrÃ£ para o serviÃ§o"] },
 ];
 
 export default function HomePage() {
@@ -55,24 +55,24 @@ export default function HomePage() {
             <h1 className="display mt-3 max-w-xl text-5xl leading-[0.95] sm:text-6xl">
               A mesa pede.
               <br />
-              A cozinha vê.
+              A cozinha vÃª.
             </h1>
             <p className="mt-4 max-w-md text-lg leading-snug">
-              O cliente lê a ementa no telemóvel. O pedido aparece na cozinha. Tu ficas com o estabelecimento.
+              O cliente lÃª a ementa no telemÃ³vel. O pedido aparece na cozinha. Tu ficas com o estabelecimento.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-5">
               <Link href="/registar" className="cta inline-flex items-center">
                 Criar restaurante
               </Link>
               <Link href="/login" className="text-sm underline-offset-4 hover:underline">
-                Já tenho conta
+                JÃ¡ tenho conta
               </Link>
             </div>
           </div>
           <figure className="sheet rise rise-late px-6 py-7 sm:px-8">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs tracking-[0.18em] uppercase opacity-60">Mesa 4 · Casa da Praça</p>
+                <p className="text-xs tracking-[0.18em] uppercase opacity-60">Mesa 4 Â· Casa da PraÃ§a</p>
                 <p className="display mt-2 text-3xl">Ementa</p>
               </div>
               <p className="text-sm tabular-nums opacity-70">20:14</p>
@@ -95,7 +95,7 @@ export default function HomePage() {
             <p className="mt-4 flex items-center justify-between gap-3 text-sm">
               <span className="flex items-center gap-2">
                 <span className="size-2 rounded-full bg-current" />
-                Pedido 18 · a fazer
+                Pedido 18 Â· a fazer
               </span>
               <span className="tabular-nums opacity-70">4 min</span>
             </p>
@@ -105,9 +105,9 @@ export default function HomePage() {
         <section id="estabelecimento" className="band scroll-mt-20">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-14 sm:px-10 lg:grid-cols-[minmax(0,1.2fr)_16rem]">
             <div>
-              <h2 className="display text-4xl sm:text-5xl">O estabelecimento, no mesmo sítio</h2>
+              <h2 className="display text-4xl sm:text-5xl">O estabelecimento, no mesmo sÃ­tio</h2>
               <p className="mt-4 max-w-xl text-base leading-7">
-                A mesa deixa de ficar à espera de quem anota. A cozinha deixa de reler o bloco a meio do serviço.
+                A mesa deixa de ficar Ã  espera de quem anota. A cozinha deixa de reler o bloco a meio do serviÃ§o.
               </p>
               <div className="mt-8 grid gap-8 sm:grid-cols-2">
                 {checks.map(({ title, lines }) => (
@@ -116,7 +116,7 @@ export default function HomePage() {
                     <ul className="mt-3 space-y-2 text-sm">
                       {lines.map((line) => (
                         <li key={line} className="flex gap-2">
-                          <span aria-hidden="true">✓</span>
+                          <span aria-hidden="true">âœ“</span>
                           <span>{line}</span>
                         </li>
                       ))}
@@ -130,14 +130,14 @@ export default function HomePage() {
                 <p className="text-xs tracking-[0.16em] uppercase opacity-60">Cozinha</p>
                 <p className="display mt-2 text-3xl">Mesa 4</p>
                 <p className="mt-2 text-sm">Arroz de marisco</p>
-                <p className="mt-1 text-sm opacity-70">a preparar · 4 min</p>
+                <p className="mt-1 text-sm opacity-70">a preparar Â· 4 min</p>
               </div>
             </div>
           </div>
           <div className="flex justify-center px-6 pb-14">
             <Link
               href="/registar"
-              className="inline-flex items-center bg-[var(--band-btn)] px-4 py-3 text-sm text-[var(--band-btn-ink)]"
+              className="inline-flex items-center bg-(--band-btn) px-4 py-3 text-sm text-(--band-btn-ink)"
             >
               Criar restaurante
             </Link>
@@ -145,7 +145,7 @@ export default function HomePage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-6 py-14 sm:px-10">
-          <h2 className="display text-center text-4xl sm:text-5xl">Três momentos</h2>
+          <h2 className="display text-center text-4xl sm:text-5xl">TrÃªs momentos</h2>
           <ol className="mt-10 grid gap-8 sm:grid-cols-3">
             {moments.map(([index, title, copy]) => (
               <li key={index} className="text-center">
@@ -161,18 +161,18 @@ export default function HomePage() {
           <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-14 sm:px-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div>
               <h2 className="display text-4xl sm:text-5xl">Essencial</h2>
-              <p className="display mt-3 text-6xl">29 €</p>
-              <p className="mt-2 max-w-sm text-sm opacity-70">por mês. Se cancelares, o estabelecimento continua até ao fim do mês já pago.</p>
+              <p className="display mt-3 text-6xl">29 â‚¬</p>
+              <p className="mt-2 max-w-sm text-sm opacity-70">por mÃªs. Se cancelares, o estabelecimento continua atÃ© ao fim do mÃªs jÃ¡ pago.</p>
             </div>
             <div>
               <ul className="space-y-2 text-sm leading-6">
-                <li>Ementa e código das mesas</li>
+                <li>Ementa e cÃ³digo das mesas</li>
                 <li>Pedidos na cozinha, ao vivo</li>
                 <li>Contas para a equipa</li>
-                <li>Fatura e cartão na tua área</li>
+                <li>Fatura e cartÃ£o na tua Ã¡rea</li>
               </ul>
               <Link href="/registar" className="cta mt-6 inline-flex items-center">
-                Começar
+                ComeÃ§ar
               </Link>
             </div>
           </div>
