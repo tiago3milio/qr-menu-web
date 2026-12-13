@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDown,
@@ -180,11 +181,12 @@ export function AdminPanel() {
   const restaurantId = session?.user.restaurantId ?? null;
   const selfId = session?.user.id ?? "";
   const needsRestaurant = sessionRaw !== "pending" && !restaurantId;
-  const [section, setSection] = useState<Section>("menu");
-  useEffect(() => {
-    const billing = new URLSearchParams(window.location.search).get("billing");
-    if (billing === "success" || billing === "cancel") setSection("billing");
-  }, []);
+  const searchParams = useSearchParams();
+  const billingParam = searchParams.get("billing");
+  const [section, setSection] = useState<Section>(
+    billingParam === "success" || billingParam === "cancel" ? "billing" : "menu",
+  );
+  const [pendingHide, setPendingHide] = useState<HiddenEntry | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [categoryName, setCategoryName] = useState("");
   const [categoryComposerOpen, setCategoryComposerOpen] = useState(false);
@@ -1004,15 +1006,7 @@ export function AdminPanel() {
                                 variant="dashboard"
                                 tone="rose"
                                 disabled={saving}
-                                onClick={() => {
-                                  if (
-                                    window.confirm(
-                                      `Ocultar a categoria “${fullCategory.name}” do menu público? Podes repô-la mais tarde.`,
-                                    )
-                                  ) {
-                                    void hideCategory(fullCategory);
-                                  }
-                                }}
+                                onClick={() => setPendingHide({ kind: "category", category: fullCategory })}
                               >
                                 Ocultar categoria
                               </MenuAction>
@@ -1136,15 +1130,14 @@ export function AdminPanel() {
                                       label="Ocultar prato"
                                       disabled={saving}
                                       tone="light"
-                                      onClick={() => {
-                                        if (
-                                          window.confirm(
-                                            `Ocultar “${item.name}” do menu público? Podes repô-lo mais tarde.`,
-                                          )
-                                        ) {
-                                          void hideItem(item);
-                                        }
-                                      }}
+                                      onClick={() =>
+                                        setPendingHide({
+                                          kind: "item",
+                                          categoryId: fullCategory.id,
+                                          categoryName: fullCategory.name,
+                                          item,
+                                        })
+                                      }
                                     >
                                       <Trash2 className="size-3.5" />
                                     </IconAction>
@@ -1532,6 +1525,54 @@ export function AdminPanel() {
                   </button>
                 </DialogFooter>
               ) : null}
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={pendingHide !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingHide(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md" showCloseButton={false}>
+          {pendingHide ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>
+                  {pendingHide.kind === "category"
+                    ? `Ocultar categoria “${pendingHide.category.name}”`
+                    : `Ocultar “${pendingHide.item.name}”`}
+                </DialogTitle>
+                <DialogDescription>
+                  {pendingHide.kind === "category"
+                    ? "Esta categoria e os seus pratos deixam de aparecer na ementa pública. Podes repô-la quando quiseres."
+                    : "Este prato deixa de aparecer na ementa pública. Podes repô-lo mais tarde na secção de itens ocultos."}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <button type="button" className="dashboard-btn-secondary text-sm" onClick={() => setPendingHide(null)}>
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    const target = pendingHide;
+                    setPendingHide(null);
+                    if (target.kind === "category") void hideCategory(target.category);
+                    else void hideItem(target.item);
+                  }}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <SubmitLabel
+                    loading={saving}
+                    idle={pendingHide.kind === "category" ? "Ocultar categoria" : "Ocultar prato"}
+                    busy="A ocultar…"
+                  />
+                </button>
+              </DialogFooter>
             </>
           ) : null}
         </DialogContent>

@@ -192,11 +192,18 @@ export function CustomerMenu() {
   const queueRef = useRef<Array<{ op: "add" | "note"; menuItemId: string; delta?: number; notes?: string }>>([]);
 
   useEffect(() => {
-    const draft = cartFromDraft(slug);
-    cartRef.current = draft.cart;
-    setCart(draft.cart);
-    if (draft.notes) setNotes(draft.notes);
-    setDraftReady(true);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const draft = cartFromDraft(slug);
+      cartRef.current = draft.cart;
+      setCart(draft.cart);
+      if (draft.notes) setNotes(draft.notes);
+      setDraftReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   useEffect(() => {
@@ -288,7 +295,7 @@ export function CustomerMenu() {
     const waiters = waitersRef.current;
     const restaurantId = visibleMenu?.restaurant.id;
     if (!restaurantId) return;
-    const wsUrl = publicSocketUrl(restaurantId, shared ? tableToken : null);
+    const wsUrl = publicSocketUrl(restaurantId, tableToken);
     if (!wsUrl) return;
     const socket = new WebSocket(wsUrl);
     socketRef.current = socket;
@@ -429,20 +436,16 @@ export function CustomerMenu() {
   const showCartBar = total > 0;
 
   useEffect(() => {
-    if (!showCartBar) setCheckoutOpen(false);
-  }, [showCartBar]);
-
-  useEffect(() => {
     const node = cartBarRef.current;
-    if (!showCartBar || !node) {
-      setCartBarHeight(0);
-      return;
-    }
+    if (!showCartBar || !node) return;
     const update = () => setCartBarHeight(node.getBoundingClientRect().height);
-    update();
+    const frame = window.requestAnimationFrame(update);
     const observer = new ResizeObserver(update);
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [showCartBar, count]);
 
   function setQuantity(category: MenuCategory, item: MenuItem, quantity: number) {
@@ -696,7 +699,7 @@ export function CustomerMenu() {
             </button>
           </footer>
         ) : null}
-        {checkoutOpen ? (
+        {showCartBar && checkoutOpen ? (
           <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/60" role="presentation" onClick={() => setCheckoutOpen(false)}>
             <div
               role="dialog"
