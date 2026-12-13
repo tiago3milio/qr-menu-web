@@ -3,10 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Button } from "@/components/form-kit";
+import { AuthCard } from "@/components/auth-card";
 import { ChooseNewPassword } from "@/components/choose-new-password";
 import { RequestResetCode } from "@/components/request-reset-code";
-import { ResetPasswordCard } from "@/components/reset-password-card";
 
 export function ResetPasswordForm() {
   const preset = useSearchParams().get("email")?.trim() ?? "";
@@ -24,29 +23,29 @@ export function ResetPasswordForm() {
 
   if (done) {
     return (
-      <ResetPasswordCard title="Palavra-passe guardada" lead="Já podes entrar com ela.">
-        <Link href="/login" className="block">
-          <Button className="w-full">Entrar</Button>
+      <AuthCard title="Palavra-passe guardada" lead="Já podes entrar com ela.">
+        <Link href="/login" className="auth-submit">
+          Entrar
         </Link>
-      </ResetPasswordCard>
+      </AuthCard>
     );
   }
 
   if (!sent) {
     return (
-      <ResetPasswordCard title="Pedir o código" lead="Enviamos um código de 6 dígitos para o email da conta. Vale 10 minutos.">
+      <AuthCard title="Pedir o código" lead="Enviamos um código de 6 dígitos para o email da conta. Vale 10 minutos.">
         <RequestResetCode
           onSent={(email, notice, justSent = false) => {
             setCodeOk(false);
             setSent({ email, notice, justSent });
           }}
         />
-      </ResetPasswordCard>
+      </AuthCard>
     );
   }
 
   return (
-    <ResetPasswordCard
+    <AuthCard
       title={codeOk ? "Nova palavra-passe" : "Código"}
       lead={codeOk ? "O código confere. Escolhe a palavra-passe nova." : sent.notice}
     >
@@ -60,6 +59,6 @@ export function ResetPasswordForm() {
           setSent(null);
         }}
       />
-    </ResetPasswordCard>
+    </AuthCard>
   );
 }

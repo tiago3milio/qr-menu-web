@@ -3,7 +3,6 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
-import { Button, Field, controlClass } from "@/components/form-kit";
 import { useResendWait } from "@/components/use-resend-wait";
 import { useErrorToast } from "@/lib/toast";
 
@@ -35,35 +34,34 @@ export function RequestResetCode({ onSent }: { onSent: (email: string, notice: s
 
   return (
     <form onSubmit={(event) => void requestCode(event)} className="space-y-4">
-      <Field label="Email da conta">
+      <label className="auth-field">
+        Email da conta
         <input
-          className={controlClass}
+          className="auth-input"
           type="email"
           autoComplete="username"
+          placeholder="nome@restaurante.pt"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           required
         />
-      </Field>
+      </label>
       {error ? (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="auth-alert">
           {error}
         </p>
       ) : null}
-      <Button type="submit" className="w-full" disabled={busy || wait > 0}>
+      <button type="submit" className="auth-submit" disabled={busy || wait > 0} aria-busy={busy}>
         {busy ? "A enviar…" : wait > 0 ? `Podes reenviar em ${wait}s` : "Enviar código"}
-      </Button>
-      <button
-        type="button"
-        className="block w-full text-center text-sm text-emerald-300 hover:text-emerald-200 disabled:text-slate-500"
-        disabled={!email.includes("@")}
-        onClick={() => onSent(email.trim(), "Introduz o código de 6 dígitos do email.")}
-      >
-        Já tenho o código
       </button>
-      <Link href="/login" className="block text-center text-sm text-slate-400 hover:text-white">
-        Voltar ao login
-      </Link>
+      <div className="auth-foot">
+        <button type="button" className="auth-link" disabled={!email.includes("@")} onClick={() => onSent(email.trim(), "Introduz o código de 6 dígitos do email.")}>
+          Já tenho o código
+        </button>
+        <Link href="/login" className="auth-link">
+          Voltar ao login
+        </Link>
+      </div>
     </form>
   );
 }

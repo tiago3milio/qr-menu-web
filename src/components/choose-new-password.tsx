@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { homeFor, isRole, type Role } from "@/lib/roles";
 import { writeSession } from "@/lib/session";
-import { Button, Field, controlClass } from "@/components/form-kit";
+import { PasswordField, PasswordRules } from "@/components/auth-fields";
 import { useResendWait } from "@/components/use-resend-wait";
 import { useErrorToast } from "@/lib/toast";
 
@@ -121,12 +121,12 @@ export function ChooseNewPassword({
 
   return (
     <div className="space-y-4">
-      {notice ? <p className="rounded-2xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-100">{notice}</p> : null}
-      <p className="text-sm text-slate-300">{email}</p>
+      {notice ? <p className="auth-notice">{notice}</p> : null}
+      <p className="auth-email">{email}</p>
       <form onSubmit={(event) => void resend(event)}>
-        <Button type="submit" variant="ghost" className="w-full" disabled={busy !== null || wait > 0}>
+        <button type="submit" className="auth-ghost" disabled={busy !== null || wait > 0} aria-busy={busy === "code"}>
           {busy === "code" ? "A enviar…" : wait > 0 ? `Podes reenviar em ${wait}s` : "Enviar outro código"}
-        </Button>
+        </button>
       </form>
       <form
         onSubmit={(event) => {
@@ -135,9 +135,10 @@ export function ChooseNewPassword({
         }}
         className="space-y-4"
       >
-        <Field label="Código de 6 dígitos">
+        <label className="auth-field">
+          Código de 6 dígitos
           <input
-            className={`${controlClass} text-center text-lg tracking-[0.3em]`}
+            className="auth-input text-center text-lg tracking-[0.3em]"
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}
@@ -152,40 +153,36 @@ export function ChooseNewPassword({
             }}
             required
           />
-        </Field>
-        {busy === "check" ? <p className="text-sm text-slate-400">A confirmar o código…</p> : null}
+        </label>
+        {busy === "check" ? <p className="auth-note">A confirmar o código…</p> : null}
       </form>
       {verified ? (
         <form onSubmit={(event) => void resetPassword(event)} className="space-y-4">
-          <Field label="Palavra-passe nova">
-            <input
-              className={controlClass}
-              type="password"
+          <div className="grid gap-2">
+            <PasswordField
+              label="Palavra-passe nova"
               autoComplete="new-password"
               minLength={10}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
             />
-          </Field>
-          <p className="-mt-2 text-xs text-slate-400">Pelo menos 10 caracteres, com uma letra e um número.</p>
-          <Field label="Confirmar palavra-passe">
-            <input
-              className={controlClass}
-              type="password"
-              autoComplete="new-password"
-              minLength={10}
-              value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
-              required
-            />
-          </Field>
-          <Button type="submit" className="w-full" disabled={busy !== null}>
+            <PasswordRules password={password} />
+          </div>
+          <PasswordField
+            label="Confirmar palavra-passe"
+            autoComplete="new-password"
+            minLength={10}
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            required
+          />
+          <button type="submit" className="auth-submit" disabled={busy !== null} aria-busy={busy === "save"}>
             {busy === "save" ? "A guardar…" : "Guardar palavra-passe"}
-          </Button>
+          </button>
         </form>
       ) : null}
-      <button type="button" onClick={onChangeEmail} className="block w-full text-center text-sm text-slate-400 hover:text-white">
+      <button type="button" onClick={onChangeEmail} className="auth-link">
         Usar outro email
       </button>
     </div>
