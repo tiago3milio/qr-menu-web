@@ -84,7 +84,13 @@ export function SignOutButton({
             id={menuId}
             role="menu"
             style={{ top: box.top, left: box.left, width: box.width }}
-            className={auth ? "auth-user-menu" : "fixed z-[80] rounded-2xl border border-white/10 bg-[#162033] p-1.5 shadow-xl"}
+            className={
+            auth
+              ? "auth-user-menu"
+              : compact
+                ? "fixed z-[80] rounded-2xl border border-white/10 bg-[#162033] p-1.5 shadow-xl"
+                : "dashboard-user-menu fixed z-[80] rounded-2xl border border-[var(--dash-card-border)] bg-white p-1.5 shadow-lg"
+          }
           >
             <button
               type="button"
@@ -94,7 +100,9 @@ export function SignOutButton({
               className={
                 auth
                   ? "auth-user-menu-item"
-                  : "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-100 transition hover:bg-rose-500/15 disabled:opacity-60"
+                  : compact
+                    ? "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-100 transition hover:bg-rose-500/15 disabled:opacity-60"
+                    : "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-800 transition hover:bg-rose-50 disabled:opacity-60"
               }
             >
               <LogOut className="size-4" />
@@ -109,7 +117,7 @@ export function SignOutButton({
     ? "auth-user-trigger"
     : compact
       ? "flex w-full items-center gap-2 rounded-2xl px-2 py-2 text-left transition hover:bg-white/5"
-      : "flex max-w-56 items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-2 py-1.5 text-left transition hover:bg-white/10";
+      : "flex max-w-56 items-center gap-2 rounded-2xl border border-[var(--dash-card-border)] bg-white px-2 py-1.5 text-left shadow-sm transition hover:bg-[var(--cream)]";
 
   return (
     <div ref={rootRef} className="relative">
@@ -122,18 +130,26 @@ export function SignOutButton({
         onClick={() => setOpen((value) => !value)}
         className={triggerClass}
       >
-        <span className={auth ? "auth-user-avatar" : "grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-xs font-semibold text-emerald-200"}>
+        <span
+          className={
+            auth
+              ? "auth-user-avatar"
+              : "grid size-8 shrink-0 place-items-center rounded-full bg-[rgba(31,61,50,0.08)] text-xs font-semibold text-[var(--forest)]"
+          }
+        >
           {initial}
         </span>
         <span className="min-w-0 flex-1">
-          <span className={auth ? "auth-user-name" : "block truncate text-sm text-slate-100"}>{name}</span>
-          {role ? <span className={auth ? "auth-user-role" : "block truncate text-xs text-slate-500"}>{role}</span> : null}
+          <span className={auth ? "auth-user-name" : "block truncate text-sm text-[var(--ink)]"}>{name}</span>
+          {role ? (
+            <span className={auth ? "auth-user-role" : "block truncate text-xs text-[var(--ink-soft)]"}>{role}</span>
+          ) : null}
         </span>
         <ChevronDown
           className={
             auth
               ? `auth-user-chevron size-4 transition ${open ? "rotate-180" : ""}`
-              : `size-4 shrink-0 text-slate-400 transition ${open ? "rotate-180" : ""}`
+              : `size-4 shrink-0 text-[var(--ink-soft)] transition ${open ? "rotate-180" : ""}`
           }
         />
       </button>

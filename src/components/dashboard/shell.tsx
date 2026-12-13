@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
+import { EstablishmentLogo } from "@/components/establishment-logo";
 import { SignOutButton } from "@/components/sign-out-button";
 
 export type DashboardNavItem = {
@@ -15,12 +16,15 @@ export function DashboardShell({
   brand,
   brandHint,
   brandIcon,
+  brandLogoUrl,
+  brandPrimaryColor,
   items,
   activeId,
   onNavigate,
   breadcrumbs,
   title,
   description,
+  displayTitle = true,
   actions,
   footer,
   children,
@@ -28,12 +32,15 @@ export function DashboardShell({
   brand: string;
   brandHint?: string;
   brandIcon?: ReactNode;
+  brandLogoUrl?: string | null;
+  brandPrimaryColor?: string | null;
   items: DashboardNavItem[];
   activeId: string;
   onNavigate: (id: string) => void;
   breadcrumbs: string[];
   title: string;
   description?: string;
+  displayTitle?: boolean;
   actions?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
@@ -55,11 +62,12 @@ export function DashboardShell({
           type="button"
           title={item.label}
           onClick={() => go(item.id)}
-          className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition ${
-            item.id === activeId ? "bg-emerald-500/15 text-emerald-200" : "text-slate-300 hover:bg-white/5"
-          } ${collapsed ? "justify-center" : ""}`}
+          data-active={item.id === activeId}
+          className={`dashboard-nav-btn flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition ${
+            collapsed ? "justify-center" : ""
+          }`}
         >
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/5">{item.icon}</span>
+          <span className="dashboard-nav-icon grid size-8 shrink-0 place-items-center rounded-lg">{item.icon}</span>
           {collapsed ? null : <span className="truncate">{item.label}</span>}
         </button>
       ))}
@@ -69,20 +77,30 @@ export function DashboardShell({
   const sidebarWidth = collapsed ? "w-[76px]" : "w-[240px]";
   const contentOffset = collapsed ? "lg:pl-[76px]" : "lg:pl-[240px]";
 
+  const brandMark = (
+    <EstablishmentLogo
+      name={brand}
+      logoUrl={brandLogoUrl}
+      size="sm"
+      rounded="xl"
+      tone="dark"
+      primaryColor={brandPrimaryColor}
+      fallbackIcon={brandIcon}
+    />
+  );
+
   return (
-    <div className="min-h-dvh bg-[#070b14] text-slate-100">
+    <div className="dashboard min-h-dvh">
       <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden border-r border-white/10 bg-[#0c121c] lg:flex lg:flex-col ${sidebarWidth}`}
+        className={`dashboard-sidebar fixed inset-y-0 left-0 z-30 hidden border-r lg:flex lg:flex-col ${sidebarWidth}`}
       >
-        <div className={`flex items-center gap-3 border-b border-white/10 px-3 py-4 ${collapsed ? "justify-center" : ""}`}>
-          <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300">
-            {brandIcon}
-          </div>
+        <div className={`flex items-center gap-3 border-b border-[var(--dash-sidebar-border)] px-3 py-4 ${collapsed ? "justify-center" : ""}`}>
+          {brandMark}
           {collapsed ? null : (
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{brand}</p>
+              <p className="truncate text-sm font-semibold text-[#f4f7f2]">{brand}</p>
               {brandHint ? (
-                <p className="truncate text-xs text-slate-500" suppressHydrationWarning>
+                <p className="truncate text-xs text-[rgba(244,247,242,0.55)]" suppressHydrationWarning>
                   {brandHint}
                 </p>
               ) : null}
@@ -90,12 +108,12 @@ export function DashboardShell({
           )}
         </div>
         <div className="flex-1 overflow-y-auto p-2">{nav}</div>
-        <div className="space-y-2 border-t border-white/10 p-2">
+        <div className="space-y-2 border-t border-[var(--dash-sidebar-border)] p-2">
           {footer}
           <button
             type="button"
             onClick={() => setCollapsed((value) => !value)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs text-slate-400 hover:bg-white/5"
+            className="dashboard-nav-btn flex w-full items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs"
             aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
           >
             {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
@@ -107,52 +125,65 @@ export function DashboardShell({
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" className="absolute inset-0 bg-black/60" aria-label="Fechar menu" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[260px] flex-col border-r border-white/10 bg-[#0c121c]">
-            <div className="flex items-center justify-between border-b border-white/10 px-3 py-4">
+          <aside className="dashboard-sidebar absolute inset-y-0 left-0 flex w-[260px] flex-col border-r">
+            <div className="flex items-center justify-between border-b border-[var(--dash-sidebar-border)] px-3 py-4">
               <div className="flex items-center gap-3">
-                <div className="grid size-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300">{brandIcon}</div>
+                {brandMark}
                 <div>
-                  <p className="text-sm font-semibold">{brand}</p>
-                  {brandHint ? <p className="text-xs text-slate-500">{brandHint}</p> : null}
+                  <p className="text-sm font-semibold text-[#f4f7f2]">{brand}</p>
+                  {brandHint ? <p className="text-xs text-[rgba(244,247,242,0.55)]">{brandHint}</p> : null}
                 </div>
               </div>
-              <button type="button" className="grid size-9 place-items-center rounded-xl text-slate-300" onClick={() => setMobileOpen(false)}>
+              <button type="button" className="dashboard-nav-btn grid size-9 place-items-center rounded-xl" onClick={() => setMobileOpen(false)}>
                 <X className="size-4" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-2">{nav}</div>
-            <div className="border-t border-white/10 p-2">{footer}</div>
+            <div className="border-t border-[var(--dash-sidebar-border)] p-2">{footer}</div>
           </aside>
         </div>
       ) : null}
 
       <div className={`flex min-h-dvh min-w-0 flex-col ${contentOffset}`}>
-        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#070b14]/90 backdrop-blur">
+        <header className="dashboard-header sticky top-0 z-20 border-b">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
-                className="grid size-9 place-items-center rounded-xl border border-white/10 text-slate-300 lg:hidden"
+                className="grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--dash-card-border)] bg-white text-[var(--ink)] lg:!hidden"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Abrir menu"
               >
                 <Menu className="size-4" />
               </button>
+              <EstablishmentLogo
+                name={brand}
+                logoUrl={brandLogoUrl}
+                size="md"
+                rounded="lg"
+                primaryColor={brandPrimaryColor}
+                className="hidden shrink-0 sm:block"
+                fallbackIcon={brandIcon}
+              />
               <div className="min-w-0">
-                <p className="truncate text-xs text-slate-500">{breadcrumbs.join(" › ")}</p>
-                <h1 className="truncate text-lg font-semibold">{title || active?.label}</h1>
+                <p className="dashboard-crumb truncate text-xs">{breadcrumbs.join(" › ")}</p>
+                <h1
+                  className={`display truncate font-[560] ${displayTitle ? "text-2xl" : "text-lg font-semibold"}`}
+                >
+                  {title || active?.label}
+                </h1>
                 {description || active?.description ? (
-                  <p className="truncate text-sm text-slate-400">{description ?? active?.description}</p>
+                  <p className="dashboard-lead truncate text-sm">{description ?? active?.description}</p>
                 ) : null}
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {actions}
               <SignOutButton />
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6">{children}</main>
+        <main className="dashboard-main mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6">{children}</main>
       </div>
     </div>
   );

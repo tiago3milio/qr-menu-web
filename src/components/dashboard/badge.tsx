@@ -1,10 +1,10 @@
 const tones = {
-  emerald: "border-emerald-500/20 bg-emerald-500/10 text-emerald-300",
-  amber: "border-amber-500/20 bg-amber-500/10 text-amber-200",
-  rose: "border-rose-500/20 bg-rose-500/10 text-rose-300",
-  sky: "border-sky-500/20 bg-sky-500/10 text-sky-300",
-  violet: "border-violet-500/20 bg-violet-500/10 text-violet-300",
-  slate: "border-white/10 bg-white/5 text-slate-400",
+  emerald: "border-emerald-600/25 bg-emerald-50 text-emerald-800",
+  amber: "border-amber-500/30 bg-amber-50 text-amber-900",
+  rose: "border-rose-500/25 bg-rose-50 text-rose-800",
+  sky: "border-sky-500/25 bg-sky-50 text-sky-900",
+  violet: "border-violet-500/25 bg-violet-50 text-violet-900",
+  slate: "border-[var(--dash-card-border)] bg-[rgba(31,61,50,0.06)] text-[var(--ink-soft)]",
 } as const;
 
 export function StatusBadge({
