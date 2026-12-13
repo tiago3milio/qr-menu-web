@@ -4,7 +4,7 @@ import { FormEvent, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Euro, Radio, ScrollText, Settings2, Shield, Store, UserPlus, Users, type LucideIcon } from "lucide-react";
-import { api, ApiError, API_URL } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { useErrorToast } from "@/lib/toast";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { startImpersonation } from "@/lib/impersonate";
@@ -223,7 +223,7 @@ export function SuperAdminPanel() {
   const healthQuery = useQuery({
     queryKey: queryKeys.health,
     queryFn: async () => {
-      const response = await fetch(`${API_URL}/health`);
+      const response = await fetch("/api/health", { cache: "no-store" });
       if (!response.ok) throw new Error("down");
       return "ok" as const;
     },
