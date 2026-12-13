@@ -15,6 +15,7 @@ export type DashboardNavItem = {
 export function DashboardShell({
   brand,
   brandHint,
+  brandBadge,
   brandIcon,
   brandLogoUrl,
   brandPrimaryColor,
@@ -31,6 +32,7 @@ export function DashboardShell({
 }: {
   brand: string;
   brandHint?: string;
+  brandBadge?: string;
   brandIcon?: ReactNode;
   brandLogoUrl?: string | null;
   brandPrimaryColor?: string | null;
@@ -99,7 +101,11 @@ export function DashboardShell({
           {collapsed ? null : (
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-[#f4f7f2]">{brand}</p>
-              {brandHint ? (
+              {brandBadge ? (
+                <span className="mt-1 inline-flex items-center rounded-full border border-emerald-300/25 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-emerald-200">
+                  {brandBadge}
+                </span>
+              ) : brandHint ? (
                 <p className="truncate text-xs text-[rgba(244,247,242,0.55)]" suppressHydrationWarning>
                   {brandHint}
                 </p>
@@ -131,7 +137,13 @@ export function DashboardShell({
                 {brandMark}
                 <div>
                   <p className="text-sm font-semibold text-[#f4f7f2]">{brand}</p>
-                  {brandHint ? <p className="text-xs text-[rgba(244,247,242,0.55)]">{brandHint}</p> : null}
+                  {brandBadge ? (
+                    <span className="mt-1 inline-flex items-center rounded-full border border-emerald-300/25 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-emerald-200">
+                      {brandBadge}
+                    </span>
+                  ) : brandHint ? (
+                    <p className="text-xs text-[rgba(244,247,242,0.55)]">{brandHint}</p>
+                  ) : null}
                 </div>
               </div>
               <button type="button" className="dashboard-nav-btn grid size-9 place-items-center rounded-xl" onClick={() => setMobileOpen(false)}>

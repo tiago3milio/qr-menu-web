@@ -1,9 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cable } from "lucide-react";
+import { Cable, Plus, Search } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { startImpersonation } from "@/lib/impersonate";
@@ -11,10 +11,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { homeFor, isRole, roleLabel, type Role } from "@/lib/roles";
 import { parseSession, readSessionRaw, subscribeSession } from "@/lib/session";
 import type { PlatformSnapshot } from "@/lib/types";
-import { Field, controlClass } from "@/components/form-kit";
 import { SubmitLabel } from "@/components/submit-label";
-import { Button as UiButton } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -37,7 +34,22 @@ import { StatusBadge } from "@/components/dashboard/badge";
 import { EmptyState } from "@/components/empty-state";
 
 const filterInputClass =
-  "h-8 rounded-lg border border-white/10 bg-[#0c1422] px-3 text-sm text-white outline-none ring-emerald-500/40 placeholder:text-slate-500 focus:ring-2";
+  "dashboard-menu-field h-9 rounded-xl px-3 text-sm";
+
+const dashField =
+  "w-full rounded-xl border border-[rgba(16,36,28,0.22)] bg-white px-3 py-2.5 text-sm text-[#122b22] outline-none transition placeholder:text-[#6b7a72] focus:border-[#1f3d32] focus:ring-2 focus:ring-[#1f3d32]/15";
+
+const dangerButtonClass =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-45";
+
+function PlatformField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#3d5246]">{label}</span>
+      {children}
+    </label>
+  );
+}
 
 type PlatformUser = {
   id: string;
@@ -249,17 +261,18 @@ export function PlatformUsers() {
         cells: {
           conta: (
             <div>
-              <p className="font-medium">{user.name}</p>
-              <p className="text-xs text-slate-500">{user.email}</p>
+              <p className="font-semibold text-[var(--ink)]">{user.name}</p>
+              <p className="text-xs text-[var(--ink-soft)]">{user.email}</p>
             </div>
           ),
-          papel: <span>{isRole(user.role) ? roleLabel(user.role) : user.role}</span>,
-          restaurante: <span className="text-slate-300">{user.restaurant ? user.restaurant.name : "—"}</span>,
+          papel: <span className="text-sm text-[var(--ink)]">{isRole(user.role) ? roleLabel(user.role) : user.role}</span>,
+          restaurante: <span className="text-sm text-[var(--ink-soft)]">{user.restaurant ? user.restaurant.name : "—"}</span>,
           estado: <StatusBadge tone={user.active ? "emerald" : "amber"}>{user.active ? "Ativa" : "Suspensa"}</StatusBadge>,
           acoes: (
             <div className="flex justify-end">
-              <RowMenu busy={busyId === user.id}>
+              <RowMenu variant="dashboard" busy={busyId === user.id}>
                 <MenuAction
+                  variant="dashboard"
                   tone="slate"
                   disabled={busyId === user.id}
                   onClick={() =>
@@ -277,12 +290,13 @@ export function PlatformUsers() {
                   Editar
                 </MenuAction>
                 {user.role === "SUPER_ADMIN" || !user.active ? null : (
-                  <MenuAction tone="emerald" disabled={busyId === user.id} onClick={() => void enterAs(user.id)}>
+                  <MenuAction variant="dashboard" tone="emerald" disabled={busyId === user.id} onClick={() => void enterAs(user.id)}>
                     Entrar como
                   </MenuAction>
                 )}
                 {user.role === "SUPER_ADMIN" ? null : (
                   <MenuAction
+                    variant="dashboard"
                     tone={user.active ? "amber" : "emerald"}
                     disabled={busyId === user.id}
                     onClick={() => void setActive(user, !user.active)}
@@ -292,8 +306,8 @@ export function PlatformUsers() {
                 )}
                 {user.id === selfId ? null : (
                   <>
-                    <MenuDivider />
-                    <MenuAction tone="rose" disabled={busyId === user.id} onClick={() => setPendingDelete(user)}>
+                    <MenuDivider variant="dashboard" />
+                    <MenuAction variant="dashboard" tone="rose" disabled={busyId === user.id} onClick={() => setPendingDelete(user)}>
                       Eliminar
                     </MenuAction>
                   </>
@@ -309,14 +323,20 @@ export function PlatformUsers() {
   return (
     <section className="space-y-4">
       <DataTableToolbar>
-        <input
-          value={q}
-          onChange={(event) => setQ(event.target.value)}
-          placeholder="Nome ou email"
-          autoComplete="off"
-          spellCheck={false}
-          className={`${filterInputClass} w-56 shrink-0 sm:w-64`}
-        />
+        <div className="relative w-full sm:w-64">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--ink-soft)]"
+            aria-hidden
+          />
+          <input
+            value={q}
+            onChange={(event) => setQ(event.target.value)}
+            placeholder="Nome ou email"
+            autoComplete="off"
+            spellCheck={false}
+            className={`${filterInputClass} w-full pl-9`}
+          />
+        </div>
         <select
           value={role}
           onChange={(event) => setRole(event.target.value)}
@@ -324,16 +344,17 @@ export function PlatformUsers() {
           className={`${filterInputClass} w-auto shrink-0`}
         >
           <option value="">Papel: todos</option>
-          <option value="SUPER_ADMIN">Super Admin</option>
+          <option value="SUPER_ADMIN">Super-Admin</option>
           <option value="ADMIN">Gestor</option>
           <option value="KITCHEN">Cozinha</option>
         </select>
         {usersQuery.isFetching && !usersQuery.isLoading ? (
-          <span className="text-[11px] text-slate-500">A filtrar…</span>
+          <span className="text-xs text-[var(--ink-soft)]">A filtrar…</span>
         ) : null}
-        <UiButton className="ml-auto shrink-0" size="sm" onClick={() => setDraft(emptyUser())}>
+        <button type="button" className="dashboard-btn-forest ml-auto shrink-0 text-sm" onClick={() => setDraft(emptyUser())}>
+          <Plus className="size-4" aria-hidden />
           Novo utilizador
-        </UiButton>
+        </button>
       </DataTableToolbar>
 
       <DataTable
@@ -349,42 +370,50 @@ export function PlatformUsers() {
         emptyTitle="Nenhuma conta com este filtro"
         emptyDescription="Ajusta a pesquisa ou cria um novo utilizador da plataforma."
         emptyAction={
-          <UiButton size="sm" onClick={() => setDraft(emptyUser())}>
+          <button type="button" className="dashboard-btn-forest text-sm" onClick={() => setDraft(emptyUser())}>
+            <Plus className="size-4" aria-hidden />
             Novo utilizador
-          </UiButton>
+          </button>
         }
       />
 
       <Sheet open={draft !== null} onOpenChange={(open) => { if (!open) setDraft(null); }}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+        <SheetContent
+          side="right"
+          className="dashboard-drawer flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] !bg-[#faf7f2] p-0 !text-[#122b22] shadow-2xl sm:!max-w-md"
+        >
           {draft ? (
             <form onSubmit={(event) => void saveUser(event)} className="flex h-full flex-col">
-              <SheetHeader>
-                <SheetTitle>{draft.id ? "Editar conta" : "Nova conta"}</SheetTitle>
-                <SheetDescription>Contas da plataforma, à parte da equipa de cada restaurante.</SheetDescription>
+              <SheetHeader className="shrink-0 border-b border-[rgba(31,61,50,0.12)] bg-white px-6 py-5 text-left">
+                <SheetTitle className="!text-xl !font-semibold !tracking-tight !text-[#122b22]">
+                  {draft.id ? "Editar conta" : "Nova conta"}
+                </SheetTitle>
+                <SheetDescription className="!text-[#3d5246]">
+                  Contas da plataforma, à parte da equipa de cada restaurante.
+                </SheetDescription>
               </SheetHeader>
-              <div className="flex flex-1 flex-col gap-4 px-4">
-                <Field label="Nome">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                <PlatformField label="Nome">
                   <input
-                    className={controlClass}
+                    className={dashField}
                     value={draft.name}
                     required
                     minLength={2}
                     onChange={(event) => setDraft({ ...draft, name: event.target.value })}
                   />
-                </Field>
-                <Field label="Email">
+                </PlatformField>
+                <PlatformField label="Email">
                   <input
-                    className={controlClass}
+                    className={dashField}
                     type="email"
                     value={draft.email}
                     required
                     onChange={(event) => setDraft({ ...draft, email: event.target.value })}
                   />
-                </Field>
-                <Field label={draft.id ? "Nova palavra-passe" : "Palavra-passe"}>
+                </PlatformField>
+                <PlatformField label={draft.id ? "Nova palavra-passe" : "Palavra-passe"}>
                   <input
-                    className={controlClass}
+                    className={dashField}
                     type="password"
                     value={draft.password}
                     required={!draft.id}
@@ -393,10 +422,10 @@ export function PlatformUsers() {
                     placeholder={draft.id ? "Em branco mantém a atual" : "10 caracteres, com letra e número"}
                     onChange={(event) => setDraft({ ...draft, password: event.target.value })}
                   />
-                </Field>
-                <Field label="Papel">
+                </PlatformField>
+                <PlatformField label="Papel">
                   <select
-                    className={controlClass}
+                    className={dashField}
                     value={draft.role}
                     onChange={(event) => {
                       const next = event.target.value;
@@ -406,15 +435,17 @@ export function PlatformUsers() {
                   >
                     <option value="KITCHEN">Cozinha</option>
                     <option value="ADMIN">Gestor</option>
-                    <option value="SUPER_ADMIN">Super Admin</option>
+                    <option value="SUPER_ADMIN">Super-Admin</option>
                   </select>
-                </Field>
+                </PlatformField>
                 {draft.role === "SUPER_ADMIN" ? (
-                  <p className="text-sm text-slate-400">Um super-admin não fica ligado a um restaurante.</p>
+                  <p className="rounded-xl border border-[rgba(31,61,50,0.12)] bg-white px-3.5 py-2.5 text-xs text-[#3d5246]">
+                    Um super-admin não fica ligado a um restaurante.
+                  </p>
                 ) : (
-                  <Field label="Restaurante">
+                  <PlatformField label="Restaurante">
                     <select
-                      className={controlClass}
+                      className={dashField}
                       value={draft.restaurantId}
                       onChange={(event) => setDraft({ ...draft, restaurantId: event.target.value })}
                     >
@@ -425,20 +456,25 @@ export function PlatformUsers() {
                         </option>
                       ))}
                     </select>
-                  </Field>
+                  </PlatformField>
                 )}
-                <label className="flex items-center gap-2 text-sm text-slate-300">
-                  <input type="checkbox" checked={draft.active} onChange={(event) => setDraft({ ...draft, active: event.target.checked })} />
+                <label className="flex items-center gap-2.5 rounded-xl border border-[rgba(31,61,50,0.12)] bg-white px-3.5 py-3 text-sm text-[#122b22]">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-[#1f3d32]"
+                    checked={draft.active}
+                    onChange={(event) => setDraft({ ...draft, active: event.target.checked })}
+                  />
                   Conta ativa
                 </label>
               </div>
-              <SheetFooter>
-                <UiButton type="button" variant="outline" onClick={() => setDraft(null)}>
+              <SheetFooter className="shrink-0 flex-row justify-end gap-2 border-t border-[rgba(31,61,50,0.12)] bg-white px-6 py-4">
+                <button type="button" className="dashboard-btn-secondary text-sm" onClick={() => setDraft(null)}>
                   Cancelar
-                </UiButton>
-                <UiButton type="submit" disabled={saving}>
+                </button>
+                <button type="submit" className="dashboard-btn-forest text-sm" disabled={saving}>
                   <SubmitLabel loading={saving} idle="Guardar" busy="A gravar…" />
-                </UiButton>
+                </button>
               </SheetFooter>
             </form>
           ) : null}
@@ -461,17 +497,17 @@ export function PlatformUsers() {
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
-                <UiButton type="button" variant="outline" onClick={() => setPendingDelete(null)}>
+                <button type="button" className="dashboard-btn-secondary text-sm" onClick={() => setPendingDelete(null)}>
                   Cancelar
-                </UiButton>
-                <UiButton
+                </button>
+                <button
                   type="button"
-                  variant="destructive"
+                  className={dangerButtonClass}
                   disabled={busyId === pendingDelete.id}
                   onClick={() => void removeUser()}
                 >
                   <SubmitLabel loading={busyId === pendingDelete.id} idle="Eliminar" busy="A eliminar…" />
-                </UiButton>
+                </button>
               </DialogFooter>
             </>
           ) : null}
@@ -497,13 +533,13 @@ export function PlatformConnections() {
         cells: {
           restaurant: (
             <div>
-              <p className="font-medium">{row.name ?? "Restaurante desconhecido"}</p>
-              <p className="text-xs text-slate-500">{row.slug ? `/m/${row.slug}` : row.restaurantId}</p>
+              <p className="font-semibold text-[var(--ink)]">{row.name ?? "Restaurante desconhecido"}</p>
+              <p className="font-mono text-xs text-[var(--ink-soft)]">{row.slug ? `/m/${row.slug}` : row.restaurantId}</p>
             </div>
           ),
-          kitchen: row.kitchen,
-          public: row.publicClients,
-          tables: row.tableClients,
+          kitchen: <span className="tabular-nums text-[var(--ink)]">{row.kitchen}</span>,
+          public: <span className="tabular-nums text-[var(--ink)]">{row.publicClients}</span>,
+          tables: <span className="tabular-nums text-[var(--ink)]">{row.tableClients}</span>,
         },
       })),
     [rows],
@@ -511,7 +547,7 @@ export function PlatformConnections() {
 
   return (
     <section className="space-y-4">
-      <p className="text-sm text-slate-400">
+      <p className="text-sm text-[var(--ink-soft)]">
         Sockets desta instância da API.
         {totals ? ` Cozinha ${totals.kitchen} · menu ${totals.publicClients} · mesas ${totals.tableClients}.` : ""}
       </p>
@@ -543,23 +579,25 @@ export function PlatformAudit() {
       entries.map((entry) => ({
         id: entry.id,
         cells: {
-          when: <span className="text-slate-400">{new Date(entry.createdAt).toLocaleString("pt-PT")}</span>,
+          when: <span className="tabular-nums text-xs text-[var(--ink-soft)]">{new Date(entry.createdAt).toLocaleString("pt-PT")}</span>,
           action: (
             <div>
-              <p>{ACTION_LABEL[entry.action] ?? entry.action}</p>
-              <p className="max-w-xs truncate text-xs text-slate-500">{entry.payload ? JSON.stringify(entry.payload) : ""}</p>
+              <p className="font-medium text-[var(--ink)]">{ACTION_LABEL[entry.action] ?? entry.action}</p>
+              <p className="max-w-xs truncate font-mono text-xs text-[var(--ink-soft)]">
+                {entry.payload ? JSON.stringify(entry.payload) : ""}
+              </p>
             </div>
           ),
           who: (
             <div>
-              <p>{entry.actor?.name ?? "Conta removida"}</p>
-              <p className="text-xs text-slate-500">{entry.actor?.email ?? "—"}</p>
+              <p className="font-medium text-[var(--ink)]">{entry.actor?.name ?? "Conta removida"}</p>
+              <p className="text-xs text-[var(--ink-soft)]">{entry.actor?.email ?? "—"}</p>
             </div>
           ),
           target: (
-            <span className="text-slate-400">
-              {entry.targetType}
-              {entry.targetId ? <span className="block text-xs">{entry.targetId}</span> : null}
+            <span className="text-xs text-[var(--ink-soft)]">
+              <span className="font-medium text-[var(--ink)]">{entry.targetType}</span>
+              {entry.targetId ? <span className="block font-mono text-[11px]">{entry.targetId}</span> : null}
             </span>
           ),
         },
@@ -593,11 +631,11 @@ export function PlatformSettings() {
   });
   if (settingsQuery.isPending) {
     return (
-      <section className="max-w-xl space-y-4 rounded-xl border border-white/10 bg-[#0c121c] p-4">
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-20 w-full" />
+      <section className="dashboard-card max-w-xl space-y-4 rounded-2xl p-5">
+        <div className="h-4 w-3/4 animate-pulse rounded bg-[#1f3d32]/10" />
+        <div className="h-10 w-full animate-pulse rounded-xl bg-[#1f3d32]/10" />
+        <div className="h-10 w-full animate-pulse rounded-xl bg-[#1f3d32]/10" />
+        <div className="h-20 w-full animate-pulse rounded-xl bg-[#1f3d32]/10" />
       </section>
     );
   }
@@ -654,20 +692,20 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
   }
 
   return (
-    <form onSubmit={(event) => void onSubmit(event)} className="max-w-xl space-y-4 rounded-xl border border-white/10 bg-[#0c121c] p-4">
-      <p className="text-sm text-slate-400">
+    <form onSubmit={(event) => void onSubmit(event)} className="dashboard-card max-w-xl space-y-4 rounded-2xl p-5">
+      <p className="text-sm leading-relaxed text-[var(--ink-soft)]">
         O fuso horário passa a ser o dos restaurantes criados daqui para a frente. O preço mensal vale para os próximos checkouts. Quem já subscreveu mantém o valor aceite no Stripe.
       </p>
-      <Field label="Preço mensal">
+      <PlatformField label="Preço mensal (€)">
         <input
-          className={controlClass}
+          className={dashField}
           inputMode="decimal"
           value={monthlyPrice}
           onChange={(event) => setMonthlyPrice(event.target.value)}
         />
-      </Field>
-      <Field label="Fuso horário predefinido">
-        <select className={controlClass} value={timezone} onChange={(event) => setTimezone(event.target.value)}>
+      </PlatformField>
+      <PlatformField label="Fuso horário predefinido">
+        <select className={dashField} value={timezone} onChange={(event) => setTimezone(event.target.value)}>
           {TIMEZONES.includes(timezone) ? null : <option value={timezone}>{timezone}</option>}
           {TIMEZONES.map((zone) => (
             <option key={zone} value={zone}>
@@ -675,10 +713,10 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
             </option>
           ))}
         </select>
-      </Field>
-      <Field label="Moeda">
+      </PlatformField>
+      <PlatformField label="Moeda">
         <select
-          className={controlClass}
+          className={dashField}
           value={currency}
           onChange={(event) => setCurrency(event.target.value as PlatformSettings["defaultCurrency"])}
         >
@@ -686,21 +724,31 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           <option value="USD">USD</option>
           <option value="GBP">GBP</option>
         </select>
-      </Field>
+      </PlatformField>
       <fieldset>
-        <legend className="mb-2 text-sm text-slate-300">Línguas suportadas</legend>
+        <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#3d5246]">Línguas suportadas</legend>
         <div className="flex flex-wrap gap-3">
           {LANGUAGES.map((language) => (
-            <label key={language.code} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={languages.includes(language.code)} onChange={() => toggleLanguage(language.code)} />
+            <label
+              key={language.code}
+              className="flex items-center gap-2 rounded-xl border border-[var(--dash-card-border)] bg-[#faf7f2] px-3 py-2 text-sm text-[var(--ink)]"
+            >
+              <input
+                type="checkbox"
+                className="size-4 accent-[#1f3d32]"
+                checked={languages.includes(language.code)}
+                onChange={() => toggleLanguage(language.code)}
+              />
               {language.label}
             </label>
           ))}
         </div>
       </fieldset>
-      <UiButton type="submit" disabled={saving}>
-        <SubmitLabel loading={saving} idle="Guardar definições" busy="A gravar…" />
-      </UiButton>
+      <div className="pt-1">
+        <button type="submit" className="dashboard-btn-forest text-sm" disabled={saving}>
+          <SubmitLabel loading={saving} idle="Guardar definições" busy="A gravar…" />
+        </button>
+      </div>
     </form>
   );
 }

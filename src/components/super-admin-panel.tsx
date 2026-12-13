@@ -3,7 +3,7 @@
 import { FormEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Euro, Radio, ScrollText, Settings2, Shield, Store, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Activity, Euro, Plus, Radio, ScrollText, Search, Settings2, Shield, Store, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useErrorToast } from "@/lib/toast";
 import { notifyError, notifySuccess } from "@/lib/notify";
@@ -13,9 +13,7 @@ import { homeFor } from "@/lib/roles";
 import { planLabel, type PlatformSnapshot } from "@/lib/types";
 import { PlatformAudit, PlatformConnections, PlatformSettings, PlatformUsers } from "@/components/platform-sections";
 import { ImageField } from "@/components/image-field";
-import { Field, controlClass } from "@/components/form-kit";
 import { SubmitLabel } from "@/components/submit-label";
-import { Button as UiButton } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -120,6 +118,21 @@ type GestorOption = {
   restaurant: { name: string; slug: string } | null;
 };
 
+const dashField =
+  "w-full rounded-xl border border-[rgba(16,36,28,0.22)] bg-white px-3 py-2.5 text-sm text-[#122b22] outline-none transition placeholder:text-[#6b7a72] focus:border-[#1f3d32] focus:ring-2 focus:ring-[#1f3d32]/15";
+
+const dangerButtonClass =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-45";
+
+function DrawerField({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[#3d5246]">{label}</span>
+      {children}
+    </label>
+  );
+}
+
 function GestorPicker({
   name,
   email,
@@ -148,10 +161,10 @@ function GestorPicker({
 
   return (
     <>
-      <Field label="Nome do gestor">
+      <DrawerField label="Nome do gestor">
         <div className="relative" ref={rootRef}>
           <input
-            className={controlClass}
+            className={dashField}
             value={name}
             required
             minLength={2}
@@ -171,23 +184,23 @@ function GestorPicker({
             }}
           />
           {open ? (
-            <ul className="absolute z-10 mt-1 max-h-52 w-full overflow-y-auto rounded-2xl border border-white/10 bg-[#0c1422] py-1 shadow-xl">
+            <ul className="absolute z-10 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-[rgba(31,61,50,0.16)] bg-white py-1 text-[#122b22] shadow-lg">
               {matches.length === 0 ? (
-                <li className="px-3 py-2 text-sm text-slate-500">{loading ? "A ler os gestores…" : "Nenhum gestor com este nome. Podes escrever um email novo."}</li>
+                <li className="px-3 py-2 text-sm text-[#6b7a72]">{loading ? "A ler os gestores…" : "Nenhum gestor com este nome. Podes escrever um email novo."}</li>
               ) : (
                 matches.map((user) => (
                   <li key={user.id}>
                     <button
                       type="button"
-                      className="flex w-full flex-col px-3 py-2 text-left text-sm hover:bg-white/5"
+                      className="flex w-full flex-col px-3 py-2 text-left text-sm text-[#122b22] transition hover:bg-[#faf7f2]"
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => {
                         onPick(user);
                         setOpen(false);
                       }}
                     >
-                      <span>{user.name}</span>
-                      <span className="text-xs text-slate-400">
+                      <span className="font-medium">{user.name}</span>
+                      <span className="text-xs text-[#3d5246]">
                         {user.email}
                         {user.restaurant ? ` · ${user.restaurant.name}` : " · sem restaurante"}
                       </span>
@@ -198,17 +211,17 @@ function GestorPicker({
             </ul>
           ) : null}
         </div>
-      </Field>
-      <Field label="Email do gestor">
+      </DrawerField>
+      <DrawerField label="Email do gestor">
         <input
-          className={controlClass}
+          className={`${dashField} ${chosen ? "cursor-not-allowed !bg-[#faf7f2] !text-[#3d5246]" : ""}`}
           type="email"
           value={email}
           required
           readOnly={Boolean(chosen)}
           onChange={(event) => onEmail(event.target.value)}
         />
-      </Field>
+      </DrawerField>
     </>
   );
 }
@@ -440,49 +453,53 @@ export function SuperAdminPanel() {
       rows.map((restaurant) => {
         const account = accountBadge(restaurant.suspended, Boolean(restaurant.archivedAt));
         const subscriptionTone =
-          restaurant.subscriptionStatus === "PAST_DUE"
-            ? "amber"
-            : restaurant.subscriptionStatus === "CANCELED"
-              ? "rose"
-              : restaurant.subscriptionStatus === "INCOMPLETE"
-                ? "sky"
-                : "slate";
+          restaurant.subscriptionStatus === "ACTIVE"
+            ? "emerald"
+            : restaurant.subscriptionStatus === "PAST_DUE"
+              ? "amber"
+              : restaurant.subscriptionStatus === "CANCELED"
+                ? "rose"
+                : restaurant.subscriptionStatus === "INCOMPLETE"
+                  ? "sky"
+                  : "slate";
         return {
           id: restaurant.id,
           cells: {
             restaurant: (
               <div className="min-w-[11rem]">
-                <p className="text-sm font-medium text-slate-100">{restaurant.name}</p>
-                <p className="font-mono text-[11px] text-slate-500">/m/{restaurant.slug}</p>
+                <p className="text-sm font-semibold text-[var(--ink)]">{restaurant.name}</p>
+                <p className="font-mono text-[11px] text-[var(--ink-soft)]">/m/{restaurant.slug}</p>
               </div>
             ),
             gestor: (
               <div className="min-w-[9rem]">
-                <p className="text-sm text-slate-200">{restaurant.admin?.name ?? "Sem gestor"}</p>
-                <p className="truncate text-[11px] text-slate-500">{restaurant.admin?.email ?? "—"}</p>
+                <p className="text-sm font-medium text-[var(--ink)]">{restaurant.admin?.name ?? "Sem gestor"}</p>
+                <p className="truncate text-[11px] text-[var(--ink-soft)]">{restaurant.admin?.email ?? "—"}</p>
               </div>
             ),
             subscricao: (
               <div className="space-y-1">
-                <p className="text-sm text-slate-100">{planLabel(restaurant.plan)}</p>
-                {restaurant.subscriptionStatus === "ACTIVE" ? (
-                  restaurant.planLocked ? <p className="text-[11px] text-slate-500">Plano fixo</p> : null
-                ) : (
+                <p className="text-sm font-medium text-[var(--ink)]">{planLabel(restaurant.plan)}</p>
+                <div className="flex flex-wrap items-center gap-1.5">
                   <StatusBadge tone={subscriptionTone}>{SUBSCRIPTION_LABEL[restaurant.subscriptionStatus]}</StatusBadge>
-                )}
+                  {restaurant.subscriptionStatus === "ACTIVE" && restaurant.planLocked ? (
+                    <span className="text-[11px] text-[var(--ink-soft)]">Plano fixo</span>
+                  ) : null}
+                </div>
               </div>
             ),
             estado: <StatusBadge tone={account.tone}>{account.label}</StatusBadge>,
             atividade: (
-              <p className="tabular-nums text-xs text-slate-400">
+              <p className="tabular-nums text-xs text-[var(--ink-soft)]">
                 {countLabel(restaurant._count.orders, "pedido", "pedidos")} ·{" "}
                 {countLabel(restaurant._count.tables, "mesa", "mesas")}
               </p>
             ),
             acoes: (
               <div className="flex justify-end">
-                <RowMenu busy={busyId === restaurant.id}>
+                <RowMenu variant="dashboard" busy={busyId === restaurant.id}>
                   <MenuAction
+                    variant="dashboard"
                     tone="sky"
                     disabled={busyId === restaurant.id}
                     onClick={() =>
@@ -501,6 +518,7 @@ export function SuperAdminPanel() {
                     Gerir acesso
                   </MenuAction>
                   <MenuAction
+                    variant="dashboard"
                     tone="slate"
                     disabled={busyId === restaurant.id}
                     onClick={() =>
@@ -519,6 +537,7 @@ export function SuperAdminPanel() {
                   </MenuAction>
                   {restaurant.admin ? (
                     <MenuAction
+                      variant="dashboard"
                       tone="emerald"
                       disabled={busyId === restaurant.id}
                       onClick={() => {
@@ -529,6 +548,7 @@ export function SuperAdminPanel() {
                     </MenuAction>
                   ) : (
                     <MenuAction
+                      variant="dashboard"
                       tone="emerald"
                       disabled={busyId === restaurant.id}
                       onClick={() =>
@@ -546,9 +566,10 @@ export function SuperAdminPanel() {
                       Associar gestor
                     </MenuAction>
                   )}
-                  <MenuDivider />
+                  <MenuDivider variant="dashboard" />
                   {restaurant.archivedAt ? (
                     <MenuAction
+                      variant="dashboard"
                       tone="sky"
                       disabled={busyId === restaurant.id}
                       onClick={() => setPendingArchive({ id: restaurant.id, name: restaurant.name, archived: false })}
@@ -558,6 +579,7 @@ export function SuperAdminPanel() {
                   ) : (
                     <>
                       <MenuAction
+                        variant="dashboard"
                         tone={restaurant.suspended ? "emerald" : "amber"}
                         disabled={busyId === restaurant.id}
                         onClick={() => void toggle(restaurant.id, !restaurant.suspended)}
@@ -565,6 +587,7 @@ export function SuperAdminPanel() {
                         {restaurant.suspended ? "Reativar conta" : "Suspender conta"}
                       </MenuAction>
                       <MenuAction
+                        variant="dashboard"
                         tone="violet"
                         disabled={busyId === restaurant.id}
                         onClick={() => setPendingArchive({ id: restaurant.id, name: restaurant.name, archived: true })}
@@ -574,6 +597,7 @@ export function SuperAdminPanel() {
                     </>
                   )}
                   <MenuAction
+                    variant="dashboard"
                     tone="rose"
                     disabled={busyId === restaurant.id}
                     onClick={() => {
@@ -595,8 +619,8 @@ export function SuperAdminPanel() {
   return (
     <>
       <DashboardShell
-        brand="Super Admin"
-        brandHint="Plataforma"
+        brand="QR Menu"
+        brandBadge="Super-Admin"
         brandIcon={<Shield className="size-4" />}
         items={NAV.map((item) => {
           const Icon = item.icon;
@@ -604,23 +628,25 @@ export function SuperAdminPanel() {
         })}
         activeId={tab}
         onNavigate={(id) => setTab(id as PanelTab)}
-        breadcrumbs={["Super Admin", section.label]}
+        breadcrumbs={["Super-Admin", section.label]}
         title={section.label}
         description={section.description}
         footer={
-          <p className="flex items-center gap-2 px-2 text-xs text-slate-400">
-            <Activity className={`size-3.5 ${health === "ok" ? "text-emerald-300" : "text-amber-300"}`} />
-            {healthLabel}
-          </p>
+          <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-2 text-xs text-[#faf7f2]/80">
+            <Activity className={`size-3.5 shrink-0 ${health === "ok" ? "text-emerald-300" : "text-amber-300"}`} />
+            <span className="truncate">{healthLabel}</span>
+          </div>
         }
         actions={
           tab === "restaurants" ? (
-            <UiButton
-              size="sm"
+            <button
+              type="button"
+              className="dashboard-btn-forest text-sm"
               onClick={() => setDraft({ name: "", slug: "", logoUrl: "", adminName: "", adminEmail: "", purpose: "create" })}
             >
+              <Plus className="size-4" aria-hidden />
               Novo restaurante
-            </UiButton>
+            </button>
           ) : null
         }
       >
@@ -633,6 +659,7 @@ export function SuperAdminPanel() {
                 label="MRR"
                 value={metrics ? money(metrics.mrr) : "—"}
                 trend={{ label: `${metrics?.ordersToday ?? 0} pedidos hoje`, tone: "flat" }}
+                emphasis
               />
               <KpiCard
                 loading={platformQuery.isPending}
@@ -653,21 +680,29 @@ export function SuperAdminPanel() {
               />
             </section>
 
-            <section>
+            <section className="space-y-3">
               <DataTableToolbar>
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Nome, slug ou email do gestor"
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="h-8 w-56 shrink-0 rounded-lg border border-white/10 bg-[#0c1422] px-3 text-sm text-white outline-none ring-emerald-500/40 placeholder:text-slate-500 focus:ring-2 sm:w-72"
-                />
-                {STATUS_FILTERS.map((filter) => (
-                  <FilterChip key={filter.id} active={status === filter.id} onClick={() => setStatus(filter.id)}>
-                    {filter.label}
-                  </FilterChip>
-                ))}
+                <div className="relative w-full sm:w-72">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--ink-soft)]"
+                    aria-hidden
+                  />
+                  <input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Nome, slug ou email do gestor"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="dashboard-menu-field h-9 w-full rounded-xl pr-3 pl-9 text-sm"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {STATUS_FILTERS.map((filter) => (
+                    <FilterChip key={filter.id} active={status === filter.id} onClick={() => setStatus(filter.id)}>
+                      {filter.label}
+                    </FilterChip>
+                  ))}
+                </div>
               </DataTableToolbar>
               <DataTable
                 columns={[
@@ -683,12 +718,14 @@ export function SuperAdminPanel() {
                 emptyTitle="Nenhum restaurante com este filtro"
                 emptyDescription="Ajusta a pesquisa ou cria um novo tenant na plataforma."
                 emptyAction={
-                  <UiButton
-                    size="sm"
+                  <button
+                    type="button"
+                    className="dashboard-btn-forest text-sm"
                     onClick={() => setDraft({ name: "", slug: "", logoUrl: "", adminName: "", adminEmail: "", purpose: "create" })}
                   >
+                    <Plus className="size-4" aria-hidden />
                     Novo restaurante
-                  </UiButton>
+                  </button>
                 }
               />
             </section>
@@ -701,14 +738,17 @@ export function SuperAdminPanel() {
         {tab === "settings" ? <PlatformSettings /> : null}
       </DashboardShell>
       <Sheet open={draft !== null} onOpenChange={(open) => { if (!open) setDraft(null); }}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+        <SheetContent
+          side="right"
+          className="dashboard-drawer flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] !bg-[#faf7f2] p-0 !text-[#122b22] shadow-2xl sm:!max-w-md"
+        >
           {draft ? (
             <form onSubmit={(event) => void saveTenant(event)} className="flex h-full flex-col">
-              <SheetHeader>
-                <SheetTitle>
+              <SheetHeader className="shrink-0 border-b border-[rgba(31,61,50,0.12)] bg-white px-6 py-5 text-left">
+                <SheetTitle className="!text-xl !font-semibold !tracking-tight !text-[#122b22]">
                   {draft.purpose === "admin" ? "Associar gestor" : draft.purpose === "edit" ? "Editar restaurante" : "Novo restaurante"}
                 </SheetTitle>
-                <SheetDescription>
+                <SheetDescription className="!text-[#3d5246]">
                   {draft.purpose === "edit"
                     ? "O nome e o slug são a identidade do tenant. Cores, menu e equipa ficam com o gestor."
                     : draft.purpose === "admin"
@@ -716,12 +756,12 @@ export function SuperAdminPanel() {
                       : "Cria o tenant e associa o gestor responsável."}
                 </SheetDescription>
               </SheetHeader>
-              <div className="flex flex-1 flex-col gap-4 px-4">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
                 {draft.purpose === "admin" ? null : (
                   <>
-                    <Field label="Nome">
+                    <DrawerField label="Nome">
                       <input
-                        className={controlClass}
+                        className={dashField}
                         value={draft.name}
                         onChange={(event) => {
                           const name = event.target.value;
@@ -732,20 +772,20 @@ export function SuperAdminPanel() {
                         required
                         minLength={2}
                       />
-                    </Field>
-                    <Field label="Slug">
+                    </DrawerField>
+                    <DrawerField label="Slug">
                       <input
-                        className={controlClass}
+                        className={dashField}
                         value={draft.slug}
                         onChange={(event) => setDraft({ ...draft, slug: slugify(event.target.value) })}
                         required
                         minLength={2}
                       />
-                    </Field>
+                    </DrawerField>
                   </>
                 )}
                 {draft.purpose === "create" ? (
-                  <ImageField label="Logótipo" kind="logo" value={draft.logoUrl} onChange={(logoUrl) => setDraft({ ...draft, logoUrl })} />
+                  <ImageField variant="dashboard" label="Logótipo" kind="logo" value={draft.logoUrl} onChange={(logoUrl) => setDraft({ ...draft, logoUrl })} />
                 ) : null}
                 {draft.purpose === "edit" ? null : (
                   <>
@@ -758,20 +798,20 @@ export function SuperAdminPanel() {
                       onEmail={(adminEmail) => setDraft({ ...draft, adminEmail })}
                       onPick={(user) => setDraft({ ...draft, adminName: user.name, adminEmail: user.email })}
                     />
-                    <p className="text-sm text-slate-400">
+                    <p className="rounded-xl border border-[rgba(31,61,50,0.12)] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-[#3d5246]">
                       Escolhe um gestor existente para preencher o email. Um nome novo recebe um código para definir a password. Uma conta sem
                       restaurante fica associada e entra com a password atual.
                     </p>
                   </>
                 )}
               </div>
-              <SheetFooter>
-                <UiButton type="button" variant="outline" onClick={() => setDraft(null)}>
+              <SheetFooter className="shrink-0 flex-row justify-end gap-2 border-t border-[rgba(31,61,50,0.12)] bg-white px-6 py-4">
+                <button type="button" className="dashboard-btn-secondary text-sm" onClick={() => setDraft(null)}>
                   Cancelar
-                </UiButton>
-                <UiButton type="submit" disabled={saving}>
+                </button>
+                <button type="submit" className="dashboard-btn-forest text-sm" disabled={saving}>
                   <SubmitLabel loading={saving} idle="Guardar" busy="A gravar…" />
-                </UiButton>
+                </button>
               </SheetFooter>
             </form>
           ) : null}
@@ -779,17 +819,24 @@ export function SuperAdminPanel() {
       </Sheet>
 
       <Sheet open={access !== null} onOpenChange={(open) => { if (!open) setAccess(null); }}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+        <SheetContent
+          side="right"
+          className="dashboard-drawer flex h-full max-h-dvh w-full flex-col overflow-hidden border-[rgba(31,61,50,0.14)] !bg-[#faf7f2] p-0 !text-[#122b22] shadow-2xl sm:!max-w-md"
+        >
           {access ? (
             <form onSubmit={(event) => void saveAccess(event)} className="flex h-full flex-col">
-              <SheetHeader>
-                <SheetTitle>Acesso · {access.name}</SheetTitle>
-                <SheetDescription>Subscrição, limites e flags do tenant. O preço vem do Stripe.</SheetDescription>
+              <SheetHeader className="shrink-0 border-b border-[rgba(31,61,50,0.12)] bg-white px-6 py-5 text-left">
+                <SheetTitle className="!text-xl !font-semibold !tracking-tight !text-[#122b22]">
+                  Acesso · {access.name}
+                </SheetTitle>
+                <SheetDescription className="!text-[#3d5246]">
+                  Subscrição, limites e flags do tenant. O preço vem do Stripe.
+                </SheetDescription>
               </SheetHeader>
-              <div className="flex flex-1 flex-col gap-4 px-4">
-                <Field label="Estado da subscrição">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                <DrawerField label="Estado da subscrição">
                   <select
-                    className={controlClass}
+                    className={dashField}
                     value={access.subscriptionStatus}
                     onChange={(event) => setAccess({ ...access, subscriptionStatus: event.target.value as SubscriptionStatus })}
                   >
@@ -799,48 +846,57 @@ export function SuperAdminPanel() {
                     <option value="PAST_DUE">Em atraso</option>
                     <option value="CANCELED">Cancelada</option>
                   </select>
-                </Field>
-                <Field label="Máximo de mesas ativas">
+                </DrawerField>
+                <DrawerField label="Máximo de mesas ativas">
                   <input
-                    className={controlClass}
+                    className={dashField}
                     inputMode="numeric"
                     placeholder="Sem limite"
                     value={access.maxTables}
                     onChange={(event) => setAccess({ ...access, maxTables: event.target.value })}
                   />
-                </Field>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={access.planLocked} onChange={(event) => setAccess({ ...access, planLocked: event.target.checked })} />
-                  Manter este plano quando o Stripe atualizar
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={access.sharedCartEnabled}
-                    onChange={(event) => setAccess({ ...access, sharedCartEnabled: event.target.checked })}
-                  />
-                  Carrinho partilhado na mesa
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={access.smartCategoriesEnabled}
-                    onChange={(event) => setAccess({ ...access, smartCategoriesEnabled: event.target.checked })}
-                  />
-                  Categorias com horário e sugestões
-                </label>
-                <p className="text-sm text-slate-400">
+                </DrawerField>
+                <div className="space-y-2.5 rounded-xl border border-[rgba(31,61,50,0.12)] bg-white p-4">
+                  <label className="flex items-center gap-2.5 text-sm text-[#122b22]">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-[#1f3d32]"
+                      checked={access.planLocked}
+                      onChange={(event) => setAccess({ ...access, planLocked: event.target.checked })}
+                    />
+                    Manter este plano quando o Stripe atualizar
+                  </label>
+                  <label className="flex items-center gap-2.5 text-sm text-[#122b22]">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-[#1f3d32]"
+                      checked={access.sharedCartEnabled}
+                      onChange={(event) => setAccess({ ...access, sharedCartEnabled: event.target.checked })}
+                    />
+                    Carrinho partilhado na mesa
+                  </label>
+                  <label className="flex items-center gap-2.5 text-sm text-[#122b22]">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-[#1f3d32]"
+                      checked={access.smartCategoriesEnabled}
+                      onChange={(event) => setAccess({ ...access, smartCategoriesEnabled: event.target.checked })}
+                    />
+                    Categorias com horário e sugestões
+                  </label>
+                </div>
+                <p className="rounded-xl border border-[rgba(31,61,50,0.12)] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-[#3d5246]">
                   Um estado Ativa entra no MRR ao preço mensal. Em atraso, o estabelecimento público fica aberto três dias e depois fecha. Sem o
                   bloqueio, o próximo evento Stripe volta a escrever o estado.
                 </p>
               </div>
-              <SheetFooter>
-                <UiButton type="button" variant="outline" onClick={() => setAccess(null)}>
+              <SheetFooter className="shrink-0 flex-row justify-end gap-2 border-t border-[rgba(31,61,50,0.12)] bg-white px-6 py-4">
+                <button type="button" className="dashboard-btn-secondary text-sm" onClick={() => setAccess(null)}>
                   Cancelar
-                </UiButton>
-                <UiButton type="submit" disabled={saving}>
+                </button>
+                <button type="submit" className="dashboard-btn-forest text-sm" disabled={saving}>
                   <SubmitLabel loading={saving} idle="Guardar" busy="A gravar…" />
-                </UiButton>
+                </button>
               </SheetFooter>
             </form>
           ) : null}
@@ -865,16 +921,21 @@ export function SuperAdminPanel() {
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
-                <UiButton type="button" variant="outline" onClick={() => setPendingArchive(null)}>
+                <button type="button" className="dashboard-btn-secondary text-sm" onClick={() => setPendingArchive(null)}>
                   Cancelar
-                </UiButton>
-                <UiButton type="button" disabled={busyId === pendingArchive.id} onClick={() => void confirmArchive()}>
+                </button>
+                <button
+                  type="button"
+                  className="dashboard-btn-forest text-sm"
+                  disabled={busyId === pendingArchive.id}
+                  onClick={() => void confirmArchive()}
+                >
                   <SubmitLabel
                     loading={busyId === pendingArchive.id}
                     idle={pendingArchive.archived ? "Arquivar" : "Restaurar"}
                     busy="A processar…"
                   />
-                </UiButton>
+                </button>
               </DialogFooter>
             </>
           ) : null}
@@ -903,33 +964,34 @@ export function SuperAdminPanel() {
                 <DialogTitle>Eliminar {pendingDelete.name}</DialogTitle>
                 <DialogDescription>A equipa, as mesas, o menu e os pedidos são apagados. Não dá para restaurar.</DialogDescription>
               </DialogHeader>
-              <Field label="Confirma com o nome ou o slug">
+              <DrawerField label="Confirma com o nome ou o slug">
                 <input
-                  className={controlClass}
+                  className={dashField}
                   value={deletePhrase}
                   autoComplete="off"
                   autoFocus
                   placeholder={pendingDelete.slug}
                   onChange={(event) => setDeletePhrase(event.target.value)}
                 />
-              </Field>
-              <p className="text-xs text-slate-500">
-                Escreve <span className="text-slate-300">{pendingDelete.name}</span> ou <span className="text-slate-300">{pendingDelete.slug}</span>.
+              </DrawerField>
+              <p className="text-xs text-[#3d5246]">
+                Escreve <span className="font-semibold text-[#122b22]">{pendingDelete.name}</span> ou{" "}
+                <span className="font-mono font-semibold text-[#122b22]">{pendingDelete.slug}</span>.
               </p>
               <DialogFooter>
-                <UiButton
+                <button
                   type="button"
-                  variant="outline"
+                  className="dashboard-btn-secondary text-sm"
                   onClick={() => {
                     setPendingDelete(null);
                     setDeletePhrase("");
                   }}
                 >
                   Cancelar
-                </UiButton>
-                <UiButton type="submit" variant="destructive" disabled={!deleteReady || busyId === pendingDelete.id}>
+                </button>
+                <button type="submit" className={dangerButtonClass} disabled={!deleteReady || busyId === pendingDelete.id}>
                   <SubmitLabel loading={busyId === pendingDelete.id} idle="Eliminar de vez" busy="A eliminar…" />
-                </UiButton>
+                </button>
               </DialogFooter>
             </form>
           ) : null}

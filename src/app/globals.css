@@ -982,7 +982,7 @@ textarea {
 }
 
 .dashboard-drawer select,
-.dashboard-drawer input,
+.dashboard-drawer input:not([type="checkbox"]):not([type="radio"]),
 .dashboard-drawer textarea {
   background: #ffffff !important;
   color: #122b22 !important;
