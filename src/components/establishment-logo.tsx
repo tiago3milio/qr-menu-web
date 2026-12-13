@@ -65,7 +65,7 @@ export function EstablishmentLogo({
     <div
       role="img"
       aria-label={label}
-      className={`${sizeClass[size]} ${roundClass} grid shrink-0 place-items-center font-semibold ${fallbackBg} ${className}`}
+      className={`${sizeClass[size]} ${roundClass} flex shrink-0 items-center justify-center font-semibold ${fallbackBg} ${className}`}
       style={tone === "light" && forest ? { color: forest, backgroundColor: `${forest}14` } : undefined}
     >
       {fallbackIcon ?? (name.trim() ? initial : <Store className="size-[45%]" aria-hidden />)}

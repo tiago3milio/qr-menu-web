@@ -174,7 +174,7 @@ export function DashboardShell({
                 size="md"
                 rounded="lg"
                 primaryColor={brandPrimaryColor}
-                className="hidden shrink-0 sm:block"
+                className="hidden shrink-0 sm:flex sm:items-center sm:justify-center"
                 fallbackIcon={brandIcon}
               />
               <div className="min-w-0">

@@ -91,10 +91,10 @@ export function SignOutButton({
               auth
                 ? "auth-user-menu"
                 : kds
-                  ? "fixed z-[80] rounded-2xl border border-white/15 bg-[#18352a] p-1.5 shadow-2xl"
+                  ? "fixed z-[80] rounded-2xl border border-white/15 bg-[#18352a] p-1.5 text-[#faf7f2] shadow-2xl"
                   : compact
-                    ? "fixed z-[80] rounded-2xl border border-white/10 bg-[#162033] p-1.5 shadow-xl"
-                    : "dashboard-user-menu fixed z-[80] rounded-2xl border border-[var(--dash-card-border)] bg-white p-1.5 shadow-lg"
+                    ? "fixed z-[80] rounded-2xl border border-white/10 bg-[#162033] p-1.5 text-slate-100 shadow-xl"
+                    : "dashboard-user-menu fixed z-[80] rounded-2xl border border-[rgba(31,61,50,0.14)] bg-white p-1.5 text-[#122b22] shadow-lg"
             }
           >
             <button
@@ -111,7 +111,7 @@ export function SignOutButton({
                     ? "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-[#faf7f2] transition hover:bg-white/10"
                     : compact
                       ? "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-slate-100 transition hover:bg-white/10"
-                      : "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-[var(--ink)] transition hover:bg-[var(--cream)]"
+                      : "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-[#1f3d32] transition hover:bg-[#faf7f2]"
               }
             >
               <User className="size-4 opacity-80" />
@@ -122,7 +122,7 @@ export function SignOutButton({
               className={
                 auth || kds || compact
                   ? "my-1 h-px bg-white/10"
-                  : "my-1 h-px bg-[var(--dash-card-border)]"
+                  : "my-1 h-px bg-[rgba(31,61,50,0.12)]"
               }
             />
             <button
