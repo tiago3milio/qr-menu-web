@@ -1,8 +1,8 @@
 "use client";
 
-import { useDeferredValue, useEffect, useState, useSyncExternalStore } from "react";
+import { useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChefHat } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, ChefHat, Clock, Flame, Volume2, VolumeX } from "lucide-react";
 import { api, ApiError, kitchenSocketUrl } from "@/lib/api";
 import { useErrorToast } from "@/lib/toast";
 import { elapsed, money, ticketCode } from "@/lib/format";
@@ -11,15 +11,58 @@ import { parseSession, readSessionRaw, subscribeSession } from "@/lib/session";
 import { NEXT_STATUS, type KitchenOrder, type OrderStatus } from "@/lib/types";
 import { SignOutButton } from "@/components/sign-out-button";
 import { StockPanel } from "@/components/stock-panel";
-import { Button } from "@/components/form-kit";
 
 type Live = "connecting" | "live" | "offline";
 
-const columns: { status: Exclude<OrderStatus, "DELIVERED">; title: string; hint: string; action: string; variant: "amber" | "primary" }[] = [
-  { status: "PENDING", title: "Em Espera", hint: "Pending", action: "Começar Preparação", variant: "amber" },
-  { status: "PREPARING", title: "Em Preparação", hint: "Preparing", action: "Marcar Pronto", variant: "amber" },
-  { status: "READY", title: "Pronto a Servir", hint: "Ready", action: "Entregue", variant: "primary" },
+type ColumnConfig = {
+  status: Exclude<OrderStatus, "DELIVERED">;
+  title: string;
+  emptyText: string;
+  action: string;
+  dotClass: string;
+  barClass: string;
+  badgeClass: string;
+  buttonClass: string;
+};
+
+const columns: ColumnConfig[] = [
+  {
+    status: "PENDING",
+    title: "Em espera",
+    emptyText: "Nenhum pedido em espera",
+    action: "Começar preparação",
+    dotClass: "bg-amber-400",
+    barClass: "bg-amber-500",
+    badgeClass: "bg-amber-400/20 text-amber-200 ring-1 ring-amber-400/30",
+    buttonClass: "bg-[#1f3d32] text-[#faf7f2] hover:bg-[#162e25]",
+  },
+  {
+    status: "PREPARING",
+    title: "Em preparação",
+    emptyText: "Nenhum pedido em preparação",
+    action: "Marcar pronto",
+    dotClass: "bg-sky-400",
+    barClass: "bg-sky-500",
+    badgeClass: "bg-sky-400/20 text-sky-200 ring-1 ring-sky-400/30",
+    buttonClass: "bg-[#0f4c5c] text-[#faf7f2] hover:bg-[#0b3a47]",
+  },
+  {
+    status: "READY",
+    title: "Pronto a servir",
+    emptyText: "Nenhum pedido pronto a servir",
+    action: "Entregue",
+    dotClass: "bg-emerald-400",
+    barClass: "bg-emerald-600",
+    badgeClass: "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-400/30",
+    buttonClass: "bg-emerald-700 text-[#faf7f2] hover:bg-emerald-800",
+  },
 ];
+
+function columnEmptyIcon(status: ColumnConfig["status"]) {
+  if (status === "PENDING") return <Clock className="size-5 text-[#faf7f2]/40" aria-hidden />;
+  if (status === "PREPARING") return <Flame className="size-5 text-[#faf7f2]/40" aria-hidden />;
+  return <CheckCircle2 className="size-5 text-[#faf7f2]/40" aria-hidden />;
+}
 
 export function KdsBoard() {
   const queryClient = useQueryClient();
@@ -28,6 +71,13 @@ export function KdsBoard() {
   const [now, setNow] = useState(0);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [view, setView] = useState<"orders" | "stock">("orders");
+  const [isMuted, setIsMuted] = useState(false);
+  const isMutedRef = useRef(isMuted);
+
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+
   const sessionRaw = useSyncExternalStore(subscribeSession, () => readSessionRaw() ?? "", () => "");
   const session = parseSession(sessionRaw || null);
   const canStock = session?.user.role === "ADMIN" || session?.user.role === "KITCHEN";
@@ -39,6 +89,7 @@ export function KdsBoard() {
   });
   const orders = (ordersQuery.data ?? []).map(normalizeOrder).filter((order): order is KitchenOrder => order !== null);
   const visibleOrders = useDeferredValue(orders);
+  const activeOrdersCount = visibleOrders.filter((order) => order.status !== "DELIVERED").length;
   const error =
     actionError ??
     (session && !restaurantId
@@ -81,7 +132,7 @@ export function KdsBoard() {
         if (message.event === "NEW_ORDER") {
           const order = normalizeOrder(message.data);
           if (!order) return;
-          beep();
+          if (!isMutedRef.current) beep();
           queryClient.setQueryData<KitchenOrder[]>(queryKeys.orders(restaurantId), (current = []) => [
             order,
             ...current.filter((entry) => entry.id !== order.id),
@@ -157,95 +208,237 @@ export function KdsBoard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#070b14] px-4 py-4 text-slate-100">
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div
+      className="flex min-h-screen flex-col px-4 py-4 text-[#faf7f2] sm:px-5"
+      style={{
+        fontFamily: "var(--font-marketing), var(--font-geist-sans), sans-serif",
+        background:
+          "radial-gradient(900px 480px at 92% -10%, rgba(214, 178, 94, 0.14), transparent 58%), #122b22",
+      }}
+    >
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
         <div className="flex items-center gap-3">
-          <div className="grid size-10 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-300">
-            <ChefHat className="size-5" />
+          <div className="grid size-11 shrink-0 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/15 text-emerald-200">
+            <ChefHat className="size-5" aria-hidden />
           </div>
           <div>
-            <h1 className="text-xl font-semibold">KDS Real-Time Terminal</h1>
-            <p className="text-sm text-slate-400">Cozinha do restaurante. A plataforma não entra aqui.</p>
+            <h1
+              className="text-2xl font-medium leading-none tracking-[-0.03em] text-[#faf7f2] sm:text-[1.75rem]"
+              style={{ fontFamily: "var(--font-display), serif" }}
+            >
+              Cozinha
+            </h1>
+            <p className="mt-1 text-xs text-[#faf7f2]/70 sm:text-sm">Pedidos em tempo real e controlo de stock</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {canStock ? (
-            <div className="flex rounded-full bg-white/5 p-1 text-xs">
+            <div
+              role="tablist"
+              aria-label="Vista da cozinha"
+              className="flex items-center rounded-full border border-white/15 bg-white/10 p-1"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={view === "orders"}
                 onClick={() => setView("orders")}
-                className={`rounded-full px-3 py-1 ${view === "orders" ? "bg-emerald-500 text-slate-950" : "text-slate-300"}`}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+                  view === "orders"
+                    ? "bg-[#faf7f2] text-[#122b22] shadow-sm"
+                    : "text-[#faf7f2]/80 hover:text-[#faf7f2]"
+                }`}
               >
                 Pedidos
+                {activeOrdersCount > 0 ? (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums ${
+                      view === "orders" ? "bg-[#122b22]/10 text-[#122b22]" : "bg-white/15 text-[#faf7f2]"
+                    }`}
+                  >
+                    {activeOrdersCount}
+                  </span>
+                ) : null}
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={view === "stock"}
                 onClick={() => setView("stock")}
-                className={`rounded-full px-3 py-1 ${view === "stock" ? "bg-emerald-500 text-slate-950" : "text-slate-300"}`}
+                className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+                  view === "stock"
+                    ? "bg-[#faf7f2] text-[#122b22] shadow-sm"
+                    : "text-[#faf7f2]/80 hover:text-[#faf7f2]"
+                }`}
               >
                 Stock
               </button>
             </div>
           ) : null}
-          <span
-            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${
-              live === "live" ? "bg-emerald-500/15 text-emerald-200" : "bg-white/5 text-slate-300"
+
+          <button
+            type="button"
+            onClick={() => setIsMuted((prev) => !prev)}
+            aria-pressed={isMuted}
+            title={isMuted ? "Ativar som de novos pedidos" : "Silenciar alerta de novos pedidos"}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+              isMuted
+                ? "border-white/10 bg-white/5 text-[#faf7f2]/60 hover:bg-white/10 hover:text-[#faf7f2]"
+                : "border-white/15 bg-white/10 text-[#faf7f2] hover:bg-white/15"
             }`}
           >
-            <span className={`size-2 rounded-full ${live === "live" ? "bg-emerald-400" : "bg-amber-400"}`} />
-            {live === "live" ? "WebSocket Live" : live === "connecting" ? "A ligar" : "WebSocket offline"}
+            {isMuted ? <VolumeX className="size-3.5" aria-hidden /> : <Volume2 className="size-3.5 text-emerald-300" aria-hidden />}
+            <span className="hidden sm:inline">{isMuted ? "Sem som" : "Som ativo"}</span>
+          </button>
+
+          <span
+            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+              live === "live"
+                ? "border-emerald-400/25 bg-emerald-400/15 text-emerald-200"
+                : "border-amber-400/25 bg-amber-400/15 text-amber-200"
+            }`}
+          >
+            <span
+              className={`size-2 rounded-full ${
+                live === "live" ? "animate-pulse bg-emerald-400" : "bg-amber-400"
+              }`}
+              aria-hidden
+            />
+            {live === "live" ? "Em direto" : live === "connecting" ? "A ligar…" : "Sem ligação"}
           </span>
-          <SignOutButton />
+
+          <SignOutButton tone="kds" />
         </div>
       </header>
-      {view === "stock" && canStock && restaurantId ? <StockPanel restaurantId={restaurantId} /> : null}
-      {view === "orders" ? <div className="grid gap-4 lg:grid-cols-3">
-        {columns.map((column) => {
-          const cards = visibleOrders.filter((order) => order.status === column.status);
-          return (
-            <section key={column.status} className="rounded-3xl border border-white/10 bg-[#101826] p-3">
-              <header className="mb-3 flex items-center justify-between px-1">
-                <div>
-                  <h2 className="font-semibold">{column.title}</h2>
-                  <p className="text-xs text-slate-500">{column.hint}</p>
-                </div>
-                <span className="grid size-7 place-items-center rounded-full bg-white/10 text-xs">{cards.length}</span>
-              </header>
-              <div className="space-y-3">
-                {cards.map((order) => (
-                  <article key={order.id} className="rounded-3xl border border-white/10 bg-[#0c1422] p-4">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="text-2xl font-semibold">#{ticketCode(order.id)}</p>
-                        <p className="text-sm text-slate-400">Mesa {order.table.number}</p>
+
+      {view === "stock" && canStock && restaurantId ? (
+        <div className="mx-auto w-full max-w-5xl flex-1 pb-6">
+          <StockPanel restaurantId={restaurantId} />
+        </div>
+      ) : null}
+
+      {view === "orders" ? (
+        <div className="grid min-h-[calc(100vh-96px)] flex-1 grid-cols-1 gap-4 md:h-[calc(100vh-96px)] md:grid-cols-3">
+          {columns.map((column) => {
+            const cards = visibleOrders.filter((order) => order.status === column.status);
+            return (
+              <section
+                key={column.status}
+                className="flex min-h-[22rem] flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] md:min-h-0"
+              >
+                <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className={`size-2.5 shrink-0 rounded-full ${column.dotClass}`} aria-hidden />
+                    <h2 className="text-base font-semibold tracking-tight text-[#faf7f2]">{column.title}</h2>
+                  </div>
+                  <span
+                    className={`min-w-7 rounded-full px-2.5 py-0.5 text-center text-xs font-semibold tabular-nums ${
+                      cards.length > 0 ? column.badgeClass : "bg-white/10 text-[#faf7f2]/65"
+                    }`}
+                  >
+                    {cards.length}
+                  </span>
+                </header>
+
+                <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3">
+                  {cards.length === 0 ? (
+                    <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-4 py-12 text-center">
+                      <div className="grid size-11 place-items-center rounded-2xl border border-white/10 bg-white/[0.04]">
+                        {columnEmptyIcon(column.status)}
                       </div>
-                      <p className="text-sm text-amber-300">{elapsed(order.createdAt, now)}</p>
+                      <p className="text-sm font-medium text-[#faf7f2]/55">{column.emptyText}</p>
                     </div>
-                    <ul className="mt-3 space-y-1 text-sm text-slate-300">
-                      {order.items.map((item, index) => (
-                        <li key={`${order.id}-${index}`}>
-                          {item.quantity}× {item.name}
-                          {item.notes ? <span className="text-slate-500"> — {item.notes}</span> : null}
-                        </li>
-                      ))}
-                    </ul>
-                    {order.notes ? <p className="mt-2 text-xs italic text-slate-400">{order.notes}</p> : null}
-                    <p className="mt-2 text-sm text-slate-400">{money(order.totalAmount)}</p>
-                    <Button
-                      variant={column.variant}
-                      className="mt-4 w-full"
-                      disabled={pendingId === order.id}
-                      onClick={() => void advance(order)}
-                    >
-                      {column.action}
-                    </Button>
-                  </article>
-                ))}
-              </div>
-            </section>
-          );
-        })}
-      </div> : null}
+                  ) : (
+                    cards.map((order) => {
+                      const waitMinutes = now > 0 ? Math.floor((now - new Date(order.createdAt).getTime()) / 60000) : 0;
+                      const urgent = column.status !== "READY" && waitMinutes >= 15;
+                      return (
+                        <article
+                          key={order.id}
+                          className="overflow-hidden rounded-2xl border border-[#122b22]/10 bg-[#faf7f2] text-[#122b22] shadow-lg"
+                        >
+                          <div className={`h-1.5 w-full ${column.barClass}`} aria-hidden />
+                          <div className="p-4">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="inline-flex items-center rounded-lg bg-[#122b22] px-2.5 py-1 text-sm font-bold tracking-tight text-[#faf7f2]">
+                                    Mesa {order.table.number}
+                                  </span>
+                                  <span className="font-mono text-xs font-semibold text-[#3d5246]">
+                                    #{ticketCode(order.id)}
+                                  </span>
+                                </div>
+                              </div>
+                              <span
+                                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
+                                  urgent
+                                    ? "bg-rose-100 text-rose-800 ring-1 ring-rose-300"
+                                    : "bg-[#122b22]/8 text-[#3d5246]"
+                                }`}
+                              >
+                                <Clock className="size-3" aria-hidden />
+                                {elapsed(order.createdAt, now)}
+                              </span>
+                            </div>
+
+                            <ul className="mt-3.5 space-y-2 border-y border-dashed border-[#122b22]/15 py-3">
+                              {order.items.map((item, index) => (
+                                <li key={`${order.id}-${index}`} className="flex items-start gap-2.5 text-sm leading-snug">
+                                  <span className="mt-0.5 inline-flex min-w-7 shrink-0 justify-center rounded-md bg-[#122b22]/10 px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums text-[#122b22]">
+                                    {item.quantity}×
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="font-semibold text-[#122b22]">{item.name}</p>
+                                    {item.notes ? (
+                                      <p className="mt-0.5 rounded-md bg-amber-100/90 px-2 py-0.5 text-xs font-medium text-amber-950">
+                                        {item.notes}
+                                      </p>
+                                    ) : null}
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+
+                            {order.notes ? (
+                              <p className="mt-3 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950">
+                                Nota do pedido: {order.notes}
+                              </p>
+                            ) : null}
+
+                            <div className="mt-3 flex items-center justify-between text-xs text-[#3d5246]">
+                              <span>
+                                {order.items.reduce((sum, item) => sum + item.quantity, 0)}{" "}
+                                {order.items.reduce((sum, item) => sum + item.quantity, 0) === 1 ? "artigo" : "artigos"}
+                              </span>
+                              <span className="font-semibold tabular-nums text-[#122b22]">{money(order.totalAmount)}</span>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={pendingId === order.id}
+                              onClick={() => void advance(order)}
+                              className={`mt-3.5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${column.buttonClass}`}
+                            >
+                              {column.action}
+                              {column.status === "READY" ? (
+                                <Check className="size-4" aria-hidden />
+                              ) : (
+                                <ArrowRight className="size-4" aria-hidden />
+                              )}
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }
