@@ -1,9 +1,9 @@
 "use client";
 
-import { useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChefHat, Clock, Flame, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowRight, BellRing, Check, CheckCircle2, ChefHat, Clock, Flame, Volume2, VolumeX } from "lucide-react";
 import { api, ApiError, kitchenSocketUrl } from "@/lib/api";
 import { useErrorToast } from "@/lib/toast";
 import { elapsed, money, ticketCode } from "@/lib/format";
@@ -65,6 +65,39 @@ function columnEmptyIcon(status: ColumnConfig["status"]) {
   return <CheckCircle2 className="size-5 text-[#faf7f2]/40" aria-hidden />;
 }
 
+const SOUND_STORAGE_KEY = "kds-sound-muted";
+const soundListeners = new Set<() => void>();
+
+function subscribeSoundPreference(listener: () => void) {
+  soundListeners.add(listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === SOUND_STORAGE_KEY) listener();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    soundListeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function readSoundMuted() {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(SOUND_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeSoundMuted(muted: boolean) {
+  try {
+    window.localStorage.setItem(SOUND_STORAGE_KEY, muted ? "1" : "0");
+  } catch {
+    // Sem acesso a storage em modo privado restrito.
+  }
+  soundListeners.forEach((listener) => listener());
+}
+
 export function KdsBoard() {
   const queryClient = useQueryClient();
   const [live, setLive] = useState<Live>("connecting");
@@ -72,12 +105,36 @@ export function KdsBoard() {
   const [now, setNow] = useState(0);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [view, setView] = useState<"orders" | "stock">("orders");
-  const [isMuted, setIsMuted] = useState(false);
+  const isMuted = useSyncExternalStore(subscribeSoundPreference, readSoundMuted, () => false);
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
   const isMutedRef = useRef(isMuted);
+  const audioContextRef = useRef<AudioContext | null>(null);
 
   useEffect(() => {
     isMutedRef.current = isMuted;
   }, [isMuted]);
+
+  useEffect(() => {
+    return () => {
+      const ctx = audioContextRef.current;
+      audioContextRef.current = null;
+      if (ctx) void ctx.close().catch(() => undefined);
+    };
+  }, []);
+
+  const authorizeAudio = useCallback(async () => {
+    writeSoundMuted(false);
+    const unlocked = await unlockAndChime(audioContextRef, true);
+    setAudioUnlocked(unlocked);
+  }, []);
+
+  const toggleAudio = useCallback(() => {
+    if (isMuted || !audioUnlocked) {
+      void authorizeAudio();
+      return;
+    }
+    writeSoundMuted(true);
+  }, [audioUnlocked, authorizeAudio, isMuted]);
 
   const sessionRaw = useSyncExternalStore(subscribeSession, () => readSessionRaw() ?? "", () => "");
   const session = parseSession(sessionRaw || null);
@@ -139,7 +196,11 @@ export function KdsBoard() {
         if (message.event === "NEW_ORDER") {
           const order = normalizeOrder(message.data);
           if (!order) return;
-          if (!isMutedRef.current) beep();
+          if (!isMutedRef.current) {
+            void playOrderChime(audioContextRef).then((played) => {
+              if (played) setAudioUnlocked(true);
+            });
+          }
           queryClient.setQueryData<KitchenOrder[]>(queryKeys.orders(restaurantId), (current = []) => [
             order,
             ...current.filter((entry) => entry.id !== order.id),
@@ -300,17 +361,33 @@ export function KdsBoard() {
 
           <button
             type="button"
-            onClick={() => setIsMuted((prev) => !prev)}
-            aria-pressed={isMuted}
-            title={isMuted ? "Ativar som de novos pedidos" : "Silenciar alerta de novos pedidos"}
+            onClick={toggleAudio}
+            aria-pressed={!isMuted && audioUnlocked}
+            title={
+              isMuted
+                ? "Ativar som de novos pedidos"
+                : audioUnlocked
+                  ? "Silenciar alerta de novos pedidos"
+                  : "Autorizar e testar alerta sonoro"
+            }
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
               isMuted
                 ? "border-white/10 bg-white/5 text-[#faf7f2]/60 hover:bg-white/10 hover:text-[#faf7f2]"
-                : "border-white/15 bg-white/10 text-[#faf7f2] hover:bg-white/15"
+                : audioUnlocked
+                  ? "border-white/15 bg-white/10 text-[#faf7f2] hover:bg-white/15"
+                  : "border-amber-300/35 bg-amber-400/15 text-amber-100 hover:bg-amber-400/25"
             }`}
           >
-            {isMuted ? <VolumeX className="size-3.5" aria-hidden /> : <Volume2 className="size-3.5 text-emerald-300" aria-hidden />}
-            <span className="hidden sm:inline">{isMuted ? "Sem som" : "Som ativo"}</span>
+            {isMuted ? (
+              <VolumeX className="size-3.5" aria-hidden />
+            ) : audioUnlocked ? (
+              <Volume2 className="size-3.5 text-emerald-300" aria-hidden />
+            ) : (
+              <BellRing className="size-3.5 text-amber-300" aria-hidden />
+            )}
+            <span className="hidden sm:inline">
+              {isMuted ? "Sem som" : audioUnlocked ? "Som ativo" : "Autorizar som"}
+            </span>
           </button>
 
           <span
@@ -332,6 +409,43 @@ export function KdsBoard() {
           <SignOutButton tone="kds" />
         </div>
       </header>
+
+      {!isMuted && !audioUnlocked ? (
+        <div
+          role="region"
+          aria-label="Autorização de áudio"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/30 bg-amber-400/15 px-4 py-3 text-[#faf7f2]"
+        >
+          <div className="flex items-center gap-3">
+            <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-400/20 text-amber-200">
+              <BellRing className="size-4" aria-hidden />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-[#faf7f2]">Ativar alerta sonoro de novos pedidos</p>
+              <p className="text-xs text-[#faf7f2]/75">
+                O navegador precisa de um toque para autorizar o som na cozinha.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void authorizeAudio()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#faf7f2] px-3.5 py-2 text-xs font-semibold text-[#122b22] shadow-sm transition hover:bg-[#f5f0e6]"
+            >
+              <Volume2 className="size-3.5" aria-hidden />
+              Autorizar e testar som
+            </button>
+            <button
+              type="button"
+              onClick={() => writeSoundMuted(true)}
+              className="rounded-xl px-3 py-2 text-xs font-medium text-[#faf7f2]/75 transition hover:bg-white/10 hover:text-[#faf7f2]"
+            >
+              Continuar sem som
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {view === "stock" && canStock && restaurantId ? (
         <div className="mx-auto w-full max-w-5xl flex-1 pb-6">
@@ -501,19 +615,55 @@ function normalizeOrder(value: unknown): KitchenOrder | null {
   };
 }
 
-function beep() {
-  try {
-    const context = new AudioContext();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.frequency.value = 880;
-    gain.gain.value = 0.04;
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start();
-    oscillator.stop(context.currentTime + 0.18);
-    oscillator.onended = () => void context.close();
-  } catch {
-    // O browser só toca depois de um gesto. O cartão novo continua visível.
+function getOrCreateAudioContext(ref: { current: AudioContext | null }): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  if (ref.current && ref.current.state !== "closed") return ref.current;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  const ctx = new AudioCtx();
+  ref.current = ctx;
+  return ctx;
+}
+
+function scheduleKitchenChime(ctx: AudioContext) {
+  const start = ctx.currentTime + 0.01;
+  const notes = [
+    { freq: 880, offset: 0, duration: 0.22 },
+    { freq: 1174.66, offset: 0.16, duration: 0.34 },
+  ];
+
+  for (const note of notes) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(note.freq, start + note.offset);
+    gain.gain.setValueAtTime(0.0001, start + note.offset);
+    gain.gain.exponentialRampToValueAtTime(0.28, start + note.offset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + note.offset + note.duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start + note.offset);
+    osc.stop(start + note.offset + note.duration + 0.02);
   }
+}
+
+async function unlockAndChime(ref: { current: AudioContext | null }, playTest: boolean): Promise<boolean> {
+  try {
+    const ctx = getOrCreateAudioContext(ref);
+    if (!ctx) return false;
+    if (ctx.state === "suspended") {
+      await ctx.resume();
+    }
+    if (ctx.state !== "running") return false;
+    if (playTest) scheduleKitchenChime(ctx);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function playOrderChime(ref: { current: AudioContext | null }): Promise<boolean> {
+  return unlockAndChime(ref, true);
 }
