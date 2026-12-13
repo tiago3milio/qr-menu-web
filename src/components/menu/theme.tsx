@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 
 export type ThemeChoice = "light" | "dark";
@@ -33,11 +33,7 @@ function setThemeChoice(choice: ThemeChoice) {
 }
 
 export function useMenuTheme() {
-  const [choice, setChoice] = useState<ThemeChoice>("light");
-  useEffect(() => {
-    setChoice(readThemeChoice());
-    return subscribeTheme(() => setChoice(readThemeChoice()));
-  }, []);
+  const choice = useSyncExternalStore(subscribeTheme, readThemeChoice, () => "light" as ThemeChoice);
   return { choice, dark: choice === "dark", setChoice: setThemeChoice };
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Store } from "lucide-react";
 import { resolveLogoUrl } from "@/lib/logo-url";
 
@@ -32,11 +32,8 @@ export function EstablishmentLogo({
   fallbackIcon?: ReactNode;
 }) {
   const src = resolveLogoUrl(logoUrl);
-  const [broken, setBroken] = useState(false);
-
-  useEffect(() => {
-    setBroken(false);
-  }, [src]);
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  const broken = Boolean(src && brokenSrc === src);
 
   const roundClass = rounded === "full" ? "rounded-full" : rounded === "xl" ? "rounded-xl" : "rounded-lg";
   const initial = name.trim().charAt(0).toUpperCase() || "R";
@@ -49,12 +46,13 @@ export function EstablishmentLogo({
 
   if (src && !broken) {
     return (
+      /* eslint-disable-next-line @next/next/no-img-element */
       <img
         src={src}
         alt={label}
         loading="lazy"
         decoding="async"
-        onError={() => setBroken(true)}
+        onError={() => setBrokenSrc(src)}
         className={`${sizeClass[size]} ${roundClass} shrink-0 object-cover ${className}`}
         style={tone === "light" ? { backgroundColor: `${forest}14` } : undefined}
       />

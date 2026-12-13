@@ -35,7 +35,8 @@ export function QrImage({
   const fg = qrForeground(fgColor);
   const frame = accentColor && /^#[0-9a-fA-F]{6}$/.test(accentColor) ? accentColor : "#10b981";
   const resolvedLogo = resolveLogoUrl(logoUrl);
-  const [embedLogo, setEmbedLogo] = useState<string | null>(null);
+  const [loadedLogo, setLoadedLogo] = useState<string | null>(null);
+  const embedLogo = resolvedLogo && loadedLogo === resolvedLogo ? resolvedLogo : null;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const onReadyRef = useRef(onReady);
 
@@ -44,18 +45,15 @@ export function QrImage({
   }, [onReady]);
 
   useEffect(() => {
-    if (!resolvedLogo) {
-      setEmbedLogo(null);
-      return;
-    }
+    if (!resolvedLogo) return;
     let cancelled = false;
     const image = new Image();
     image.crossOrigin = "anonymous";
     image.onload = () => {
-      if (!cancelled) setEmbedLogo(resolvedLogo);
+      if (!cancelled) setLoadedLogo(resolvedLogo);
     };
     image.onerror = () => {
-      if (!cancelled) setEmbedLogo(null);
+      if (!cancelled) setLoadedLogo(null);
     };
     image.src = resolvedLogo;
     return () => {

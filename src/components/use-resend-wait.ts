@@ -4,14 +4,15 @@ export const resendWaitSeconds = 30;
 
 export function useResendWait(initial = 0) {
   const [wait, setWait] = useState(initial);
+  const active = wait > 0;
 
   useEffect(() => {
-    if (wait <= 0) return;
+    if (!active) return;
     const timer = window.setInterval(() => {
       setWait((current) => (current > 0 ? current - 1 : 0));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [wait > 0]);
+  }, [active]);
 
   return {
     wait,

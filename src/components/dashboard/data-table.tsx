@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,17 +28,22 @@ export function DataTable({
   loading?: boolean;
   pageSize?: number;
 }) {
-  const [page, setPage] = useState(0);
+  const resetKey = `${rows.length}:${pageSize}`;
+  const [pageState, setPageState] = useState({ page: 0, key: resetKey });
+  const page = pageState.key === resetKey ? pageState.page : 0;
+  const setPage = (updater: number | ((current: number) => number)) => {
+    setPageState((prev) => {
+      const base = prev.key === resetKey ? prev.page : 0;
+      const next = typeof updater === "function" ? updater(base) : updater;
+      return { page: next, key: resetKey };
+    });
+  };
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(page, totalPages - 1);
   const slice = useMemo(() => {
     const start = safePage * pageSize;
     return rows.slice(start, start + pageSize);
   }, [pageSize, rows, safePage]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [rows.length, pageSize]);
 
   return (
     <div className="dashboard-card overflow-hidden rounded-xl">

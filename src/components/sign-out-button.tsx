@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, LogOut, User } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -32,7 +32,7 @@ export function SignOutButton({
   const role = session ? roleLabel(session.user.role) : "";
   const initial = name.trim().charAt(0).toUpperCase() || "C";
 
-  function place() {
+  const place = useCallback(() => {
     const node = buttonRef.current;
     if (!node) return;
     const rect = node.getBoundingClientRect();
@@ -45,7 +45,7 @@ export function SignOutButton({
       left: compact ? rect.left : left,
       width: compact ? rect.width : width,
     });
-  }
+  }, [compact]);
 
   useEffect(() => {
     if (!open) return;
@@ -68,7 +68,7 @@ export function SignOutButton({
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [open, compact]);
+  }, [open, place]);
 
   function leave() {
     if (leaving) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cable, Plus, Search } from "lucide-react";
@@ -167,34 +167,40 @@ export function PlatformUsers() {
     placeholderData: keepPreviousData,
   });
 
-  async function setActive(user: PlatformUser, active: boolean) {
-    setBusyId(user.id);
-    try {
-      await api(`/api/platform/users/${user.id}`, { method: "PATCH", body: { active } });
-      notifySuccess(active ? "Conta reativada." : "Conta suspensa.");
-      await queryClient.invalidateQueries({ queryKey: ["platform-users"] });
-    } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível alterar a conta.");
-    } finally {
-      setBusyId(null);
-    }
-  }
+  const setActive = useCallback(
+    async (user: PlatformUser, active: boolean) => {
+      setBusyId(user.id);
+      try {
+        await api(`/api/platform/users/${user.id}`, { method: "PATCH", body: { active } });
+        notifySuccess(active ? "Conta reativada." : "Conta suspensa.");
+        await queryClient.invalidateQueries({ queryKey: ["platform-users"] });
+      } catch (reason) {
+        notifyError(reason instanceof ApiError ? reason.message : "Não foi possível alterar a conta.");
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [queryClient],
+  );
 
-  async function enterAs(userId: string) {
-    try {
-      const account = await startImpersonation(userId);
-      router.push(homeFor(account.role));
-    } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível entrar nesta conta.");
-    }
-  }
+  const enterAs = useCallback(
+    async (userId: string) => {
+      try {
+        const account = await startImpersonation(userId);
+        router.push(homeFor(account.role));
+      } catch (reason) {
+        notifyError(reason instanceof ApiError ? reason.message : "Não foi possível entrar nesta conta.");
+      }
+    },
+    [router],
+  );
 
   const restaurantsQuery = useQuery({
     queryKey: queryKeys.platform,
     queryFn: () => api<PlatformSnapshot>("/api/platform/tenants"),
     enabled: draft !== null,
   });
-  const users = usersQuery.data?.users ?? [];
+  const users = useMemo(() => usersQuery.data?.users ?? [], [usersQuery.data?.users]);
   const restaurants = restaurantsQuery.data?.restaurants ?? [];
 
   async function saveUser(event: FormEvent) {
@@ -317,7 +323,7 @@ export function PlatformUsers() {
           ),
         },
       })),
-    [busyId, selfId, users],
+    [busyId, enterAs, selfId, setActive, users],
   );
 
   return (
@@ -524,11 +530,9 @@ export function PlatformConnections() {
     refetchInterval: 5000,
   });
   const totals = connectionsQuery.data?.totals;
-  const rows = connectionsQuery.data?.connections ?? [];
-
   const tableRows = useMemo(
     () =>
-      rows.map((row) => ({
+      (connectionsQuery.data?.connections ?? []).map((row) => ({
         id: row.restaurantId,
         cells: {
           restaurant: (
@@ -542,7 +546,7 @@ export function PlatformConnections() {
           tables: <span className="tabular-nums text-[var(--ink)]">{row.tableClients}</span>,
         },
       })),
-    [rows],
+    [connectionsQuery.data?.connections],
   );
 
   return (
@@ -572,11 +576,9 @@ export function PlatformAudit() {
     queryKey: queryKeys.platformAudit,
     queryFn: () => api<{ entries: AuditEntry[] }>("/api/platform/audit"),
   });
-  const entries = auditQuery.data?.entries ?? [];
-
   const tableRows = useMemo(
     () =>
-      entries.map((entry) => ({
+      (auditQuery.data?.entries ?? []).map((entry) => ({
         id: entry.id,
         cells: {
           when: <span className="tabular-nums text-xs text-[var(--ink-soft)]">{new Date(entry.createdAt).toLocaleString("pt-PT")}</span>,
@@ -602,7 +604,7 @@ export function PlatformAudit() {
           ),
         },
       })),
-    [entries],
+    [auditQuery.data?.entries],
   );
 
   return (

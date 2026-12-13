@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { FormEvent, useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Euro, Plus, Radio, ScrollText, Search, Settings2, Shield, Store, UserPlus, Users, type LucideIcon } from "lucide-react";
@@ -268,9 +268,9 @@ export function SuperAdminPanel() {
         : null;
   useErrorToast(loadError);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: queryKeys.platform });
-  }
+  }, [queryClient]);
 
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -288,29 +288,32 @@ export function SuperAdminPanel() {
     });
   }, [query, snapshot, status]);
 
-  async function toggle(id: string, suspended: boolean) {
-    setBusyId(id);
-    queryClient.setQueryData<PlatformSnapshot>(queryKeys.platform, (current) =>
-      current
-        ? {
-            ...current,
-            restaurants: current.restaurants.map((restaurant) =>
-              restaurant.id === id ? { ...restaurant, suspended } : restaurant,
-            ),
-            metrics: recount(current, id, suspended),
-          }
-        : current,
-    );
-    try {
-      await api(`/api/restaurants/${id}/suspension`, { method: "PATCH", body: { suspended } });
-      notifySuccess(suspended ? "Conta suspensa." : "Conta reativada.");
-    } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível alterar o estado.");
-      await refresh();
-    } finally {
-      setBusyId(null);
-    }
-  }
+  const toggle = useCallback(
+    async (id: string, suspended: boolean) => {
+      setBusyId(id);
+      queryClient.setQueryData<PlatformSnapshot>(queryKeys.platform, (current) =>
+        current
+          ? {
+              ...current,
+              restaurants: current.restaurants.map((restaurant) =>
+                restaurant.id === id ? { ...restaurant, suspended } : restaurant,
+              ),
+              metrics: recount(current, id, suspended),
+            }
+          : current,
+      );
+      try {
+        await api(`/api/restaurants/${id}/suspension`, { method: "PATCH", body: { suspended } });
+        notifySuccess(suspended ? "Conta suspensa." : "Conta reativada.");
+      } catch (reason) {
+        notifyError(reason instanceof ApiError ? reason.message : "Não foi possível alterar o estado.");
+        await refresh();
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [queryClient, refresh],
+  );
 
   async function saveTenant(event: FormEvent) {
     event.preventDefault();
@@ -383,14 +386,17 @@ export function SuperAdminPanel() {
     }
   }
 
-  async function enterAs(userId: string) {
-    try {
-      const account = await startImpersonation(userId);
-      router.push(homeFor(account.role));
-    } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível entrar nesta conta.");
-    }
-  }
+  const enterAs = useCallback(
+    async (userId: string) => {
+      try {
+        const account = await startImpersonation(userId);
+        router.push(homeFor(account.role));
+      } catch (reason) {
+        notifyError(reason instanceof ApiError ? reason.message : "Não foi possível entrar nesta conta.");
+      }
+    },
+    [router],
+  );
 
   async function confirmArchive() {
     if (!pendingArchive) return;
@@ -613,7 +619,7 @@ export function SuperAdminPanel() {
           },
         };
       }),
-    [busyId, rows],
+    [busyId, enterAs, rows, toggle],
   );
 
   return (
