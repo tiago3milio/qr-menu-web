@@ -14,7 +14,7 @@ export function SignOutButton({
   tone = "dashboard",
 }: {
   compact?: boolean;
-  tone?: "dashboard" | "auth";
+  tone?: "dashboard" | "auth" | "kds";
 }) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -75,6 +75,7 @@ export function SignOutButton({
   }
 
   const auth = tone === "auth";
+  const kds = tone === "kds";
 
   const menu =
     open && box && typeof document !== "undefined"
@@ -85,12 +86,14 @@ export function SignOutButton({
             role="menu"
             style={{ top: box.top, left: box.left, width: box.width }}
             className={
-            auth
-              ? "auth-user-menu"
-              : compact
-                ? "fixed z-[80] rounded-2xl border border-white/10 bg-[#162033] p-1.5 shadow-xl"
-                : "dashboard-user-menu fixed z-[80] rounded-2xl border border-[var(--dash-card-border)] bg-white p-1.5 shadow-lg"
-          }
+              auth
+                ? "auth-user-menu"
+                : kds
+                  ? "fixed z-[80] rounded-2xl border border-white/15 bg-[#18352a] p-1.5 shadow-2xl"
+                  : compact
+                    ? "fixed z-[80] rounded-2xl border border-white/10 bg-[#162033] p-1.5 shadow-xl"
+                    : "dashboard-user-menu fixed z-[80] rounded-2xl border border-[var(--dash-card-border)] bg-white p-1.5 shadow-lg"
+            }
           >
             <button
               type="button"
@@ -100,9 +103,11 @@ export function SignOutButton({
               className={
                 auth
                   ? "auth-user-menu-item"
-                  : compact
-                    ? "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-100 transition hover:bg-rose-500/15 disabled:opacity-60"
-                    : "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-800 transition hover:bg-rose-50 disabled:opacity-60"
+                  : kds
+                    ? "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-60"
+                    : compact
+                      ? "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-100 transition hover:bg-rose-500/15 disabled:opacity-60"
+                      : "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-800 transition hover:bg-rose-50 disabled:opacity-60"
               }
             >
               <LogOut className="size-4" />
@@ -115,9 +120,11 @@ export function SignOutButton({
 
   const triggerClass = auth
     ? "auth-user-trigger"
-    : compact
-      ? "flex w-full items-center gap-2 rounded-2xl px-2 py-2 text-left transition hover:bg-white/5"
-      : "flex max-w-56 items-center gap-2 rounded-2xl border border-[var(--dash-card-border)] bg-white px-2 py-1.5 text-left shadow-sm transition hover:bg-[var(--cream)]";
+    : kds
+      ? "flex max-w-56 items-center gap-2.5 rounded-2xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-left text-[#faf7f2] backdrop-blur-sm transition hover:bg-white/15"
+      : compact
+        ? "flex w-full items-center gap-2 rounded-2xl px-2 py-2 text-left transition hover:bg-white/5"
+        : "flex max-w-56 items-center gap-2 rounded-2xl border border-[var(--dash-card-border)] bg-white px-2 py-1.5 text-left shadow-sm transition hover:bg-[var(--cream)]";
 
   return (
     <div ref={rootRef} className="relative">
@@ -134,22 +141,46 @@ export function SignOutButton({
           className={
             auth
               ? "auth-user-avatar"
-              : "grid size-8 shrink-0 place-items-center rounded-full bg-[rgba(31,61,50,0.08)] text-xs font-semibold text-[var(--forest)]"
+              : kds
+                ? "grid size-8 shrink-0 place-items-center rounded-full bg-emerald-400/20 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-300/25"
+                : "grid size-8 shrink-0 place-items-center rounded-full bg-[rgba(31,61,50,0.08)] text-xs font-semibold text-[var(--forest)]"
           }
         >
           {initial}
         </span>
         <span className="min-w-0 flex-1">
-          <span className={auth ? "auth-user-name" : "block truncate text-sm text-[var(--ink)]"}>{name}</span>
+          <span
+            className={
+              auth
+                ? "auth-user-name"
+                : kds
+                  ? "block truncate text-sm font-medium text-[#faf7f2]"
+                  : "block truncate text-sm text-[var(--ink)]"
+            }
+          >
+            {name}
+          </span>
           {role ? (
-            <span className={auth ? "auth-user-role" : "block truncate text-xs text-[var(--ink-soft)]"}>{role}</span>
+            <span
+              className={
+                auth
+                  ? "auth-user-role"
+                  : kds
+                    ? "block truncate text-xs text-[#faf7f2]/70"
+                    : "block truncate text-xs text-[var(--ink-soft)]"
+              }
+            >
+              {role}
+            </span>
           ) : null}
         </span>
         <ChevronDown
           className={
             auth
               ? `auth-user-chevron size-4 transition ${open ? "rotate-180" : ""}`
-              : `size-4 shrink-0 text-[var(--ink-soft)] transition ${open ? "rotate-180" : ""}`
+              : kds
+                ? `size-4 shrink-0 text-[#faf7f2]/70 transition ${open ? "rotate-180" : ""}`
+                : `size-4 shrink-0 text-[var(--ink-soft)] transition ${open ? "rotate-180" : ""}`
           }
         />
       </button>
