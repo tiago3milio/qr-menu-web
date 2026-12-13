@@ -9,7 +9,13 @@ import { clearSession, parseSession, readSessionRaw, subscribeSession } from "@/
 
 type MenuBox = { top: number; left: number; width: number };
 
-export function SignOutButton({ compact = false }: { compact?: boolean }) {
+export function SignOutButton({
+  compact = false,
+  tone = "dashboard",
+}: {
+  compact?: boolean;
+  tone?: "dashboard" | "auth";
+}) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -68,6 +74,8 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
     void clearSession().then(() => router.replace("/login"));
   }
 
+  const auth = tone === "auth";
+
   const menu =
     open && box && typeof document !== "undefined"
       ? createPortal(
@@ -76,14 +84,18 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
             id={menuId}
             role="menu"
             style={{ top: box.top, left: box.left, width: box.width }}
-            className="fixed z-[80] rounded-2xl border border-white/10 bg-[#162033] p-1.5 shadow-xl"
+            className={auth ? "auth-user-menu" : "fixed z-[80] rounded-2xl border border-white/10 bg-[#162033] p-1.5 shadow-xl"}
           >
             <button
               type="button"
               role="menuitem"
               onClick={leave}
               disabled={leaving}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-100 transition hover:bg-rose-500/15 disabled:opacity-60"
+              className={
+                auth
+                  ? "auth-user-menu-item"
+                  : "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-rose-100 transition hover:bg-rose-500/15 disabled:opacity-60"
+              }
             >
               <LogOut className="size-4" />
               {leaving ? "A sair…" : "Sair"}
@@ -92,6 +104,12 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
           document.body,
         )
       : null;
+
+  const triggerClass = auth
+    ? "auth-user-trigger"
+    : compact
+      ? "flex w-full items-center gap-2 rounded-2xl px-2 py-2 text-left transition hover:bg-white/5"
+      : "flex max-w-56 items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-2 py-1.5 text-left transition hover:bg-white/10";
 
   return (
     <div ref={rootRef} className="relative">
@@ -102,20 +120,22 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
         aria-haspopup="menu"
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
-        className={
-          compact
-            ? "flex w-full items-center gap-2 rounded-2xl px-2 py-2 text-left transition hover:bg-white/5"
-            : "flex max-w-56 items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-2 py-1.5 text-left transition hover:bg-white/10"
-        }
+        className={triggerClass}
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-xs font-semibold text-emerald-200">
+        <span className={auth ? "auth-user-avatar" : "grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-xs font-semibold text-emerald-200"}>
           {initial}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm text-slate-100">{name}</span>
-          {role ? <span className="block truncate text-xs text-slate-500">{role}</span> : null}
+          <span className={auth ? "auth-user-name" : "block truncate text-sm text-slate-100"}>{name}</span>
+          {role ? <span className={auth ? "auth-user-role" : "block truncate text-xs text-slate-500"}>{role}</span> : null}
         </span>
-        <ChevronDown className={`size-4 shrink-0 text-slate-400 transition ${open ? "rotate-180" : ""}`} />
+        <ChevronDown
+          className={
+            auth
+              ? `auth-user-chevron size-4 transition ${open ? "rotate-180" : ""}`
+              : `size-4 shrink-0 text-slate-400 transition ${open ? "rotate-180" : ""}`
+          }
+        />
       </button>
       {menu}
     </div>
