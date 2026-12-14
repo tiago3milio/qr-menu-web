@@ -178,7 +178,7 @@ export function DashboardShell({
                 fallbackIcon={brandIcon}
               />
               <div className="min-w-0">
-                <p className="dashboard-crumb truncate text-xs">{breadcrumbs.join(" â€º ")}</p>
+                <p className="dashboard-crumb truncate text-xs">{breadcrumbs.join(" › ")}</p>
                 <h1
                   className={`display truncate font-[560] ${displayTitle ? "text-2xl" : "text-lg font-semibold"}`}
                 >

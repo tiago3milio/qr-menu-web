@@ -20,7 +20,7 @@ type BillingSnapshot = {
 };
 
 const STATUS_META = {
-  NONE: { label: "Sem subscriÃ§Ã£o", tone: "slate" as const },
+  NONE: { label: "Sem subscrição", tone: "slate" as const },
   INCOMPLETE: { label: "Por concluir", tone: "sky" as const },
   ACTIVE: { label: "Ativa", tone: "emerald" as const },
   PAST_DUE: { label: "Em atraso", tone: "amber" as const },
@@ -30,7 +30,7 @@ const STATUS_META = {
 const PLAN_BENEFITS = [
   "Ementa e QR por mesa",
   "Pedidos em tempo real na cozinha",
-  "Equipa com funÃ§Ãµes gestor e cozinha",
+  "Equipa com funções gestor e cozinha",
   "Suporte por email",
 ];
 
@@ -47,7 +47,7 @@ export function BillingPanel() {
     billingQuery.error instanceof ApiError
       ? billingQuery.error.message
       : billingQuery.error
-        ? "NÃ£o foi possÃ­vel ler a faturaÃ§Ã£o."
+        ? "Não foi possível ler a faturação."
         : null,
   );
   useEffect(() => {
@@ -59,7 +59,7 @@ export function BillingPanel() {
         if (!cancelled) await queryClient.invalidateQueries({ queryKey: queryKeys.billing });
       } catch (reason) {
         if (!cancelled && confirming) {
-          notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel confirmar a subscriÃ§Ã£o.");
+          notifyError(reason instanceof ApiError ? reason.message : "Não foi possível confirmar a subscrição.");
         }
       }
     })();
@@ -74,7 +74,7 @@ export function BillingPanel() {
       const result = await api<{ url: string }>("/api/billing/checkout", { method: "POST" });
       window.location.assign(result.url);
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel abrir o pagamento.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível abrir o pagamento.");
       setBusy(false);
     }
   }
@@ -85,7 +85,7 @@ export function BillingPanel() {
       const result = await api<{ url: string }>("/api/billing/portal", { method: "POST" });
       window.location.assign(result.url);
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel abrir o portal.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível abrir o portal.");
       setBusy(false);
     }
   }
@@ -103,8 +103,8 @@ export function BillingPanel() {
     return (
       <EmptyState
         icon={CreditCard}
-        title="FaturaÃ§Ã£o indisponÃ­vel"
-        description="NÃ£o foi possÃ­vel ler o estado da subscriÃ§Ã£o."
+        title="Faturação indisponível"
+        description="Não foi possível ler o estado da subscrição."
       />
     );
   }
@@ -113,7 +113,7 @@ export function BillingPanel() {
   const managed = snapshot.stripeLinked && (snapshot.subscriptionStatus === "ACTIVE" || snapshot.subscriptionStatus === "PAST_DUE");
   const plans = snapshot.plans.length
     ? snapshot.plans
-    : [{ code: "ESSENCIAL", name: "Plano mensal", description: "Acesso completo Ã  plataforma", monthlyAmount: "0" }];
+    : [{ code: "ESSENCIAL", name: "Plano mensal", description: "Acesso completo à plataforma", monthlyAmount: "0" }];
 
   return (
     <div className="space-y-4">
@@ -137,16 +137,16 @@ export function BillingPanel() {
               <p className="mt-1 text-xs text-(--ink-soft)">{plan.description}</p>
               <p className="mt-3 text-2xl font-semibold tabular-nums text-(--ink)">
                 {money(plan.monthlyAmount)}
-                <span className="text-sm font-normal text-(--ink-soft)"> / mÃªs</span>
+                <span className="text-sm font-normal text-(--ink-soft)"> / mês</span>
               </p>
             </div>
             {managed ? (
               <button type="button" className="dashboard-btn-secondary text-sm" disabled={busy} onClick={() => void portal()}>
-                <SubmitLabel loading={busy} idle="Gerir faturaÃ§Ã£o" busy="A abrirâ€¦" />
+                <SubmitLabel loading={busy} idle="Gerir faturação" busy="A abrir…" />
               </button>
             ) : (
               <button type="button" className="dashboard-btn-forest text-sm" disabled={busy} onClick={() => void subscribe()}>
-                <SubmitLabel loading={busy} idle="Subscrever plano" busy="A abrir o Stripeâ€¦" />
+                <SubmitLabel loading={busy} idle="Subscrever plano" busy="A abrir o Stripe…" />
               </button>
             )}
           </div>
@@ -170,7 +170,7 @@ function subscribeBillingNotice() {
 
 function readBillingNotice() {
   const billing = new URLSearchParams(window.location.search).get("billing");
-  if (billing === "success") return "Pagamento confirmado. A subscriÃ§Ã£o fica ativa quando o Stripe a aceita.";
+  if (billing === "success") return "Pagamento confirmado. A subscrição fica ativa quando o Stripe a aceita.";
   if (billing === "cancel") return "O pagamento foi cancelado.";
   return "";
 }

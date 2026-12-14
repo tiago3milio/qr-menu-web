@@ -99,7 +99,7 @@ export function DataTable({
       {!loading && rows.length > pageSize ? (
         <div className="flex items-center justify-between gap-3 border-t border-(--dash-card-border) px-4 py-3 text-xs text-(--ink-soft)">
           <p>
-            {safePage * pageSize + 1}â€“{Math.min(rows.length, (safePage + 1) * pageSize)} de {rows.length}
+            {safePage * pageSize + 1}–{Math.min(rows.length, (safePage + 1) * pageSize)} de {rows.length}
           </p>
           <div className="flex items-center gap-1">
             <button
@@ -107,7 +107,7 @@ export function DataTable({
               disabled={safePage === 0}
               onClick={() => setPage((value) => Math.max(0, value - 1))}
               className="grid size-8 place-items-center rounded-lg border border-(--dash-card-border) disabled:opacity-40"
-              aria-label="PÃ¡gina anterior"
+              aria-label="Página anterior"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -119,7 +119,7 @@ export function DataTable({
               disabled={safePage >= totalPages - 1}
               onClick={() => setPage((value) => Math.min(totalPages - 1, value + 1))}
               className="grid size-8 place-items-center rounded-lg border border-(--dash-card-border) disabled:opacity-40"
-              aria-label="PÃ¡gina seguinte"
+              aria-label="Página seguinte"
             >
               <ChevronRight className="size-4" />
             </button>

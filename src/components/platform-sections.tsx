@@ -105,17 +105,17 @@ const ACTION_LABEL: Record<string, string> = {
   USER_DELETED: "Conta eliminada",
   USER_SUSPENDED: "Conta suspensa",
   USER_REACTIVATED: "Conta reativada",
-  IMPERSONATION_STARTED: "SessÃ£o de apoio iniciada",
-  IMPERSONATION_ENDED: "SessÃ£o de apoio terminada",
-  SETTINGS_UPDATED: "DefiniÃ§Ãµes globais",
+  IMPERSONATION_STARTED: "Sessão de apoio iniciada",
+  IMPERSONATION_ENDED: "Sessão de apoio terminada",
+  SETTINGS_UPDATED: "Definições globais",
 };
 
 const TIMEZONES = ["Europe/Lisbon", "Atlantic/Azores", "Atlantic/Madeira", "Europe/London", "Europe/Madrid", "Europe/Paris", "UTC"];
 const LANGUAGES = [
-  { code: "pt", label: "PortuguÃªs" },
+  { code: "pt", label: "Português" },
   { code: "en", label: "English" },
-  { code: "es", label: "EspaÃ±ol" },
-  { code: "fr", label: "FranÃ§ais" },
+  { code: "es", label: "Español" },
+  { code: "fr", label: "Français" },
 ] as const;
 
 type UserDraft = {
@@ -175,7 +175,7 @@ export function PlatformUsers() {
         notifySuccess(active ? "Conta reativada." : "Conta suspensa.");
         await queryClient.invalidateQueries({ queryKey: ["platform-users"] });
       } catch (reason) {
-        notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel alterar a conta.");
+        notifyError(reason instanceof ApiError ? reason.message : "Não foi possível alterar a conta.");
       } finally {
         setBusyId(null);
       }
@@ -189,7 +189,7 @@ export function PlatformUsers() {
         const account = await startImpersonation(userId);
         router.push(homeFor(account.role));
       } catch (reason) {
-        notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel entrar nesta conta.");
+        notifyError(reason instanceof ApiError ? reason.message : "Não foi possível entrar nesta conta.");
       }
     },
     [router],
@@ -239,7 +239,7 @@ export function PlatformUsers() {
       setDraft(null);
       await queryClient.invalidateQueries({ queryKey: ["platform-users"] });
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel gravar a conta.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível gravar a conta.");
     } finally {
       setSaving(false);
     }
@@ -254,7 +254,7 @@ export function PlatformUsers() {
       notifySuccess("Conta eliminada.");
       await queryClient.invalidateQueries({ queryKey: ["platform-users"] });
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel eliminar a conta.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível eliminar a conta.");
     } finally {
       setBusyId(null);
     }
@@ -272,7 +272,7 @@ export function PlatformUsers() {
             </div>
           ),
           papel: <span className="text-sm text-(--ink)">{isRole(user.role) ? roleLabel(user.role) : user.role}</span>,
-          restaurante: <span className="text-sm text-(--ink-soft)">{user.restaurant ? user.restaurant.name : "â€”"}</span>,
+          restaurante: <span className="text-sm text-(--ink-soft)">{user.restaurant ? user.restaurant.name : "—"}</span>,
           estado: <StatusBadge tone={user.active ? "emerald" : "amber"}>{user.active ? "Ativa" : "Suspensa"}</StatusBadge>,
           acoes: (
             <div className="flex justify-end">
@@ -355,7 +355,7 @@ export function PlatformUsers() {
           <option value="KITCHEN">Cozinha</option>
         </select>
         {usersQuery.isFetching && !usersQuery.isLoading ? (
-          <span className="text-xs text-(--ink-soft)">A filtrarâ€¦</span>
+          <span className="text-xs text-(--ink-soft)">A filtrar…</span>
         ) : null}
         <button type="button" className="dashboard-btn-forest ml-auto shrink-0 text-sm" onClick={() => setDraft(emptyUser())}>
           <Plus className="size-4" aria-hidden />
@@ -395,7 +395,7 @@ export function PlatformUsers() {
                   {draft.id ? "Editar conta" : "Nova conta"}
                 </SheetTitle>
                 <SheetDescription className="text-[#3d5246]!">
-                  Contas da plataforma, Ã  parte da equipa de cada restaurante.
+                  Contas da plataforma, à parte da equipa de cada restaurante.
                 </SheetDescription>
               </SheetHeader>
               <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
@@ -425,7 +425,7 @@ export function PlatformUsers() {
                     required={!draft.id}
                     minLength={draft.id ? undefined : 10}
                     autoComplete="new-password"
-                    placeholder={draft.id ? "Em branco mantÃ©m a atual" : "10 caracteres, com letra e nÃºmero"}
+                    placeholder={draft.id ? "Em branco mantém a atual" : "10 caracteres, com letra e número"}
                     onChange={(event) => setDraft({ ...draft, password: event.target.value })}
                   />
                 </PlatformField>
@@ -446,7 +446,7 @@ export function PlatformUsers() {
                 </PlatformField>
                 {draft.role === "SUPER_ADMIN" ? (
                   <p className="rounded-xl border border-[rgba(31,61,50,0.12)] bg-white px-3.5 py-2.5 text-xs text-[#3d5246]">
-                    Um super-admin nÃ£o fica ligado a um restaurante.
+                    Um super-admin não fica ligado a um restaurante.
                   </p>
                 ) : (
                   <PlatformField label="Restaurante">
@@ -479,7 +479,7 @@ export function PlatformUsers() {
                   Cancelar
                 </button>
                 <button type="submit" className="dashboard-btn-forest text-sm" disabled={saving}>
-                  <SubmitLabel loading={saving} idle="Guardar" busy="A gravarâ€¦" />
+                  <SubmitLabel loading={saving} idle="Guardar" busy="A gravar…" />
                 </button>
               </SheetFooter>
             </form>
@@ -499,7 +499,7 @@ export function PlatformUsers() {
               <DialogHeader>
                 <DialogTitle>Eliminar {pendingDelete.name}</DialogTitle>
                 <DialogDescription>
-                  A conta {pendingDelete.email} deixa de conseguir entrar. O histÃ³rico de auditoria mantÃ©m-se.
+                  A conta {pendingDelete.email} deixa de conseguir entrar. O histórico de auditoria mantém-se.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -512,7 +512,7 @@ export function PlatformUsers() {
                   disabled={busyId === pendingDelete.id}
                   onClick={() => void removeUser()}
                 >
-                  <SubmitLabel loading={busyId === pendingDelete.id} idle="Eliminar" busy="A eliminarâ€¦" />
+                  <SubmitLabel loading={busyId === pendingDelete.id} idle="Eliminar" busy="A eliminar…" />
                 </button>
               </DialogFooter>
             </>
@@ -552,20 +552,20 @@ export function PlatformConnections() {
   return (
     <section className="space-y-4">
       <p className="text-sm text-(--ink-soft)">
-        Sockets desta instÃ¢ncia da API.
-        {totals ? ` Cozinha ${totals.kitchen} Â· menu ${totals.publicClients} Â· mesas ${totals.tableClients}.` : ""}
+        Sockets desta instância da API.
+        {totals ? ` Cozinha ${totals.kitchen} · menu ${totals.publicClients} · mesas ${totals.tableClients}.` : ""}
       </p>
       <DataTable
         columns={[
           { key: "restaurant", header: "Restaurante" },
           { key: "kitchen", header: "Cozinha" },
-          { key: "public", header: "Menu pÃºblico" },
+          { key: "public", header: "Menu público" },
           { key: "tables", header: "Mesas" },
         ]}
         rows={tableRows}
         loading={connectionsQuery.isPending}
-        emptyTitle="Nenhuma ligaÃ§Ã£o aberta"
-        emptyDescription="Quando houver clientes ligados Ã  cozinha, menu ou mesas, aparecem aqui."
+        emptyTitle="Nenhuma ligação aberta"
+        emptyDescription="Quando houver clientes ligados à cozinha, menu ou mesas, aparecem aqui."
       />
     </section>
   );
@@ -593,7 +593,7 @@ export function PlatformAudit() {
           who: (
             <div>
               <p className="font-medium text-(--ink)">{entry.actor?.name ?? "Conta removida"}</p>
-              <p className="text-xs text-(--ink-soft)">{entry.actor?.email ?? "â€”"}</p>
+              <p className="text-xs text-(--ink-soft)">{entry.actor?.email ?? "—"}</p>
             </div>
           ),
           target: (
@@ -612,14 +612,14 @@ export function PlatformAudit() {
       <DataTable
         columns={[
           { key: "when", header: "Quando" },
-          { key: "action", header: "AÃ§Ã£o" },
+          { key: "action", header: "Ação" },
           { key: "who", header: "Quem" },
           { key: "target", header: "Alvo" },
         ]}
         rows={tableRows}
         loading={auditQuery.isPending}
-        emptyTitle="Ainda nÃ£o hÃ¡ aÃ§Ãµes registadas"
-        emptyDescription="AÃ§Ãµes sensÃ­veis de super-admin aparecem neste registo."
+        emptyTitle="Ainda não há ações registadas"
+        emptyDescription="Ações sensíveis de super-admin aparecem neste registo."
         pageSize={12}
       />
     </section>
@@ -645,7 +645,7 @@ export function PlatformSettings() {
     return (
       <EmptyState
         icon={Cable}
-        title="NÃ£o foi possÃ­vel ler as definiÃ§Ãµes"
+        title="Não foi possível ler as definições"
         description="Tenta novamente em instantes."
       />
     );
@@ -673,7 +673,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
     setSaving(true);
     const cents = Math.round(Number(monthlyPrice.replace(",", ".")) * 100);
     if (!Number.isInteger(cents) || cents < 100 || cents > 100_000) {
-      notifyError("O preÃ§o mensal tem de ficar entre 1,00 e 1.000,00.");
+      notifyError("O preço mensal tem de ficar entre 1,00 e 1.000,00.");
       setSaving(false);
       return;
     }
@@ -682,12 +682,12 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
         method: "PATCH",
         body: { defaultTimezone: timezone, defaultCurrency: currency, supportedLanguages: languages, monthlyPriceCents: cents },
       });
-      notifySuccess("DefiniÃ§Ãµes gravadas.");
+      notifySuccess("Definições gravadas.");
       await queryClient.invalidateQueries({ queryKey: queryKeys.platformSettings });
       await queryClient.invalidateQueries({ queryKey: queryKeys.platform });
       await queryClient.invalidateQueries({ queryKey: queryKeys.platformAudit });
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel gravar as definiÃ§Ãµes.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível gravar as definições.");
     } finally {
       setSaving(false);
     }
@@ -696,9 +696,9 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="dashboard-card max-w-xl space-y-4 rounded-2xl p-5">
       <p className="text-sm leading-relaxed text-(--ink-soft)">
-        O fuso horÃ¡rio passa a ser o dos restaurantes criados daqui para a frente. O preÃ§o mensal vale para os prÃ³ximos checkouts. Quem jÃ¡ subscreveu mantÃ©m o valor aceite no Stripe.
+        O fuso horário passa a ser o dos restaurantes criados daqui para a frente. O preço mensal vale para os próximos checkouts. Quem já subscreveu mantém o valor aceite no Stripe.
       </p>
-      <PlatformField label="PreÃ§o mensal (â‚¬)">
+      <PlatformField label="Preço mensal (€)">
         <input
           className={dashField}
           inputMode="decimal"
@@ -706,7 +706,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           onChange={(event) => setMonthlyPrice(event.target.value)}
         />
       </PlatformField>
-      <PlatformField label="Fuso horÃ¡rio predefinido">
+      <PlatformField label="Fuso horário predefinido">
         <select className={dashField} value={timezone} onChange={(event) => setTimezone(event.target.value)}>
           {TIMEZONES.includes(timezone) ? null : <option value={timezone}>{timezone}</option>}
           {TIMEZONES.map((zone) => (
@@ -728,7 +728,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
         </select>
       </PlatformField>
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#3d5246]">LÃ­nguas suportadas</legend>
+        <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#3d5246]">Línguas suportadas</legend>
         <div className="flex flex-wrap gap-3">
           {LANGUAGES.map((language) => (
             <label
@@ -748,7 +748,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
       </fieldset>
       <div className="pt-1">
         <button type="submit" className="dashboard-btn-forest text-sm" disabled={saving}>
-          <SubmitLabel loading={saving} idle="Guardar definiÃ§Ãµes" busy="A gravarâ€¦" />
+          <SubmitLabel loading={saving} idle="Guardar definições" busy="A gravar…" />
         </button>
       </div>
     </form>

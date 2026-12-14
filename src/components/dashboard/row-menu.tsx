@@ -88,7 +88,7 @@ export function RowMenu({
           variant="ghost"
           size="icon-sm"
           disabled={busy}
-          aria-label="Mostrar opÃ§Ãµes"
+          aria-label="Mostrar opções"
           className={triggerClass}
         >
           {busy ? (

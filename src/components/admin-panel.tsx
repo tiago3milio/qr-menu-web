@@ -77,13 +77,13 @@ import { MenuAction, MenuDivider, RowMenu } from "@/components/dashboard/row-men
 type Section = "venue" | "menu" | "qr" | "team" | "orders" | "analytics" | "billing";
 
 const ADMIN_SECTIONS: Record<Section, { label: string; description: string }> = {
-  venue: { label: "Estabelecimento", description: "Identidade, horÃ¡rios e aspeto do estabelecimento." },
+  venue: { label: "Estabelecimento", description: "Identidade, horários e aspeto do estabelecimento." },
   orders: { label: "Pedidos", description: "Pedidos de hoje em tempo real." },
-  menu: { label: "Ementa", description: "Categorias, pratos, stock e sugestÃµes." },
+  menu: { label: "Ementa", description: "Categorias, pratos, stock e sugestões." },
   qr: { label: "QR Codes", description: "Um QR na entrada. Um QR por mesa." },
-  team: { label: "Equipa", description: "Convites e funÃ§Ãµes da staff." },
-  analytics: { label: "Analytics", description: "Vendas do dia, ticket mÃ©dio e pratos mais vendidos." },
-  billing: { label: "FaturaÃ§Ã£o", description: "SubscriÃ§Ã£o atual e pagamento Ã  plataforma." },
+  team: { label: "Equipa", description: "Convites e funções da staff." },
+  analytics: { label: "Analytics", description: "Vendas do dia, ticket médio e pratos mais vendidos." },
+  billing: { label: "Faturação", description: "Subscrição atual e pagamento à plataforma." },
 };
 type OrderFilter = "ALL" | KitchenOrder["status"];
 type MenuStockFilter = "ALL" | "IN_STOCK" | "SOLD_OUT";
@@ -275,7 +275,7 @@ export function AdminPanel() {
   const menu = restaurant && menuQuery.data ? editorMenu(restaurant, menuQuery.data.categories) : null;
   const loadError =
     restaurantQuery.error ?? tablesQuery.error ?? menuQuery.error ?? listedQuery.error ?? salesQuery.error ?? teamQuery.error;
-  useErrorToast(loadError instanceof ApiError ? loadError.message : loadError ? "NÃ£o foi possÃ­vel carregar o painel." : null);
+  useErrorToast(loadError instanceof ApiError ? loadError.message : loadError ? "Não foi possível carregar o painel." : null);
 
   useEffect(() => {
     if (!restaurantId) return;
@@ -327,7 +327,7 @@ export function AdminPanel() {
       try {
         const ticket = await fetch("/api/session/token");
         const data = (await ticket.json()) as { token?: string };
-        if (!ticket.ok || !data.token) throw new Error("Sem sessÃ£o.");
+        if (!ticket.ok || !data.token) throw new Error("Sem sessão.");
         token = data.token;
       } catch {
         if (!cancelled) setOrdersLive("offline");
@@ -361,7 +361,7 @@ export function AdminPanel() {
       { id: "qr", label: "QR Codes", icon: <QrCode className="size-4" />, description: ADMIN_SECTIONS.qr.description },
       { id: "team", label: "Equipa", icon: <Users className="size-4" />, description: ADMIN_SECTIONS.team.description },
       { id: "analytics", label: "Analytics", icon: <BarChart3 className="size-4" />, description: ADMIN_SECTIONS.analytics.description },
-      { id: "billing", label: "FaturaÃ§Ã£o", icon: <CreditCard className="size-4" />, description: ADMIN_SECTIONS.billing.description },
+      { id: "billing", label: "Faturação", icon: <CreditCard className="size-4" />, description: ADMIN_SECTIONS.billing.description },
       { id: "venue", label: "Estabelecimento", icon: <Store className="size-4" />, description: ADMIN_SECTIONS.venue.description },
     ],
     [],
@@ -384,10 +384,10 @@ export function AdminPanel() {
     );
     try {
       await api(`/api/menu/items/${item.id}/stock`, { method: "PATCH", body: { soldOut } });
-      notifySuccess(soldOut ? `"${item.name}" marcado como esgotado.` : `"${item.name}" disponÃ­vel novamente.`);
+      notifySuccess(soldOut ? `"${item.name}" marcado como esgotado.` : `"${item.name}" disponível novamente.`);
     } catch (reason) {
       queryClient.setQueryData(queryKeys.menu, previous);
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel atualizar o stock.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar o stock.");
     }
   }
 
@@ -395,7 +395,7 @@ export function AdminPanel() {
     if (!draft) return;
     const price = Number(draft.price.replace(",", "."));
     if (!draft.name.trim() || Number.isNaN(price) || price < 0) {
-      notifyError("Nome e preÃ§o vÃ¡lido sÃ£o obrigatÃ³rios.");
+      notifyError("Nome e preço válido são obrigatórios.");
       return;
     }
     if (draft.imageUrl && !/^https?:\/\//.test(draft.imageUrl)) {
@@ -404,7 +404,7 @@ export function AdminPanel() {
     }
     const stockCount = draft.stockCount.trim() === "" ? null : Number(draft.stockCount);
     if (stockCount != null && (!Number.isInteger(stockCount) || stockCount < 0)) {
-      notifyError("As unidades tÃªm de ser um nÃºmero inteiro.");
+      notifyError("As unidades têm de ser um número inteiro.");
       return;
     }
     const suggestions = [
@@ -448,7 +448,7 @@ export function AdminPanel() {
       notifySuccess(draft.mode === "create" ? "Prato criado." : "Prato atualizado.");
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel gravar o prato.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível gravar o prato.");
     } finally {
       setSaving(false);
     }
@@ -467,7 +467,7 @@ export function AdminPanel() {
       notifySuccess("Categoria criada.");
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel criar a categoria.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível criar a categoria.");
     } finally {
       setSaving(false);
     }
@@ -477,7 +477,7 @@ export function AdminPanel() {
     const availableFrom = from || null;
     const availableUntil = until || null;
     if ((availableFrom === null) !== (availableUntil === null)) {
-      notifyError("Indica a hora de inÃ­cio e de fim, ou deixa ambas vazias.");
+      notifyError("Indica a hora de início e de fim, ou deixa ambas vazias.");
       return;
     }
     if (availableFrom === (category.availableFrom ?? null) && availableUntil === (category.availableUntil ?? null)) return;
@@ -487,10 +487,10 @@ export function AdminPanel() {
         method: "PATCH",
         body: { availableFrom, availableUntil },
       });
-      notifySuccess("HorÃ¡rio da categoria atualizado.");
+      notifySuccess("Horário da categoria atualizado.");
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel gravar o horÃ¡rio da categoria.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível gravar o horário da categoria.");
     } finally {
       setSaving(false);
     }
@@ -505,7 +505,7 @@ export function AdminPanel() {
       notifySuccess("Categoria atualizada.");
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel renomear a categoria.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível renomear a categoria.");
     } finally {
       setSaving(false);
     }
@@ -528,7 +528,7 @@ export function AdminPanel() {
       );
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel reordenar as categorias.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível reordenar as categorias.");
     } finally {
       setSaving(false);
     }
@@ -548,7 +548,7 @@ export function AdminPanel() {
       );
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel reordenar os pratos.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível reordenar os pratos.");
     } finally {
       setSaving(false);
     }
@@ -561,7 +561,7 @@ export function AdminPanel() {
       notifySuccess(`Categoria "${category.name}" removida da ementa.`);
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel ocultar a categoria.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível ocultar a categoria.");
     } finally {
       setSaving(false);
     }
@@ -574,7 +574,7 @@ export function AdminPanel() {
       notifySuccess(`"${item.name}" removido da ementa.`);
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel ocultar o prato.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível ocultar o prato.");
     } finally {
       setSaving(false);
     }
@@ -592,7 +592,7 @@ export function AdminPanel() {
       }
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel repor no menu.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível repor no menu.");
     } finally {
       setSaving(false);
     }
@@ -610,7 +610,7 @@ export function AdminPanel() {
       notifySuccess(`${count} ${count === 1 ? "mesa criada" : "mesas criadas"}.`);
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel criar as mesas.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível criar as mesas.");
     } finally {
       setSaving(false);
     }
@@ -622,7 +622,7 @@ export function AdminPanel() {
       notifySuccess(table.active ? `Mesa ${table.number} desativada.` : `Mesa ${table.number} ativada.`);
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel atualizar a mesa.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar a mesa.");
     }
   }
 
@@ -641,7 +641,7 @@ export function AdminPanel() {
       );
       await refresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel atualizar as mesas.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar as mesas.");
     } finally {
       setSaving(false);
     }
@@ -652,7 +652,7 @@ export function AdminPanel() {
       const detail = normalizeKitchenOrder(await api<unknown>(`/api/orders/${orderId}`));
       if (detail) setSelectedOrder(detail);
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel abrir o pedido.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível abrir o pedido.");
     }
   }
 
@@ -667,7 +667,7 @@ export function AdminPanel() {
       const detail = normalizeKitchenOrder(await api<unknown>(`/api/orders/${order.id}`));
       if (detail) setSelectedOrder(detail);
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel avanÃ§ar o pedido.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível avançar o pedido.");
     } finally {
       setSaving(false);
     }
@@ -698,7 +698,7 @@ export function AdminPanel() {
       title={currentSection.label}
       description={
         section === "qr" && restaurant
-          ? `Ementa pÃºblica em /m/${restaurant.slug}`
+          ? `Ementa pública em /m/${restaurant.slug}`
           : currentSection.description
       }
       actions={
@@ -710,8 +710,8 @@ export function AdminPanel() {
               onClick={() => window.open(venueUrl, "_blank", "noopener,noreferrer")}
             >
               <Eye className="size-4" aria-hidden />
-              <span className="hidden sm:inline">PrÃ©-visualizar ementa</span>
-              <span className="sm:hidden">PrÃ©-visualizar</span>
+              <span className="hidden sm:inline">Pré-visualizar ementa</span>
+              <span className="sm:hidden">Pré-visualizar</span>
               <ExternalLink className="size-3.5 opacity-60" aria-hidden />
             </button>
             <button
@@ -778,7 +778,7 @@ export function AdminPanel() {
                       </div>
                     </div>
                   ) : (
-                    <p className="text-sm text-(--ink-soft)">Cria a primeira categoria para comeÃ§ares a ementa.</p>
+                    <p className="text-sm text-(--ink-soft)">Cria a primeira categoria para começares a ementa.</p>
                   )}
 
                   <div className="shrink-0">
@@ -837,9 +837,9 @@ export function AdminPanel() {
                     <UtensilsCrossed className="size-6" aria-hidden />
                   </div>
                   <div className="max-w-md space-y-2">
-                    <h2 className="display text-2xl text-(--ink)">A tua ementa ainda estÃ¡ vazia</h2>
+                    <h2 className="display text-2xl text-(--ink)">A tua ementa ainda está vazia</h2>
                     <p className="text-sm leading-relaxed text-(--ink-soft)">
-                      ComeÃ§a por criar a primeira categoria â€” podes usar um dos atalhos em baixo ou o botÃ£o Nova categoria.
+                      Começa por criar a primeira categoria — podes usar um dos atalhos em baixo ou o botão Nova categoria.
                     </p>
                   </div>
                   <div className="flex flex-wrap justify-center gap-2">
@@ -919,16 +919,16 @@ export function AdminPanel() {
                               >
                                 <Clock className="size-3.5" aria-hidden />
                                 {hasWindow
-                                  ? `${fullCategory.availableFrom} â€“ ${fullCategory.availableUntil}`
-                                  : "Sempre disponÃ­vel"}
+                                  ? `${fullCategory.availableFrom} – ${fullCategory.availableUntil}`
+                                  : "Sempre disponível"}
                               </button>
                               {scheduleOpen ? (
                                 <div className="flex flex-wrap items-center gap-2">
                                   <label className="flex items-center gap-1.5 text-[11px] text-(--ink-soft)">
-                                    InÃ­cio
+                                    Início
                                     <input
                                       type="time"
-                                      aria-label={`InÃ­cio de ${fullCategory.name}`}
+                                      aria-label={`Início de ${fullCategory.name}`}
                                       defaultValue={fullCategory.availableFrom ?? ""}
                                       key={`${fullCategory.id}-from-${fullCategory.availableFrom ?? ""}`}
                                       onBlur={(event) => {
@@ -1057,7 +1057,7 @@ export function AdminPanel() {
                                         ) : null}
                                         {item.isGlutenFree ? (
                                           <span className="rounded-full bg-(--cream) px-2 py-0.5 text-(--ink-soft)">
-                                            Sem glÃºten
+                                            Sem glúten
                                           </span>
                                         ) : null}
                                         {item.stockCount != null ? (
@@ -1067,7 +1067,7 @@ export function AdminPanel() {
                                         ) : null}
                                         {hasSuggestion ? (
                                           <span className="rounded-full bg-(--cream) px-2 py-0.5 text-(--ink-soft)">
-                                            SugestÃ£o associada
+                                            Sugestão associada
                                           </span>
                                         ) : null}
                                         {item.soldOut ? (
@@ -1153,19 +1153,19 @@ export function AdminPanel() {
                 : null}
 
               {!menuIsEmpty && filteredMenuCategories.length === 0 ? (
-                <p className="px-1 py-6 text-sm text-(--ink-soft)">Nenhum prato corresponde Ã  pesquisa ou aos filtros.</p>
+                <p className="px-1 py-6 text-sm text-(--ink-soft)">Nenhum prato corresponde à pesquisa ou aos filtros.</p>
               ) : null}
 
               {hiddenEntries(menu.categories).length > 0 ? (
                 <div className="dashboard-card space-y-2 rounded-2xl p-4">
-                  <h2 className="text-sm uppercase tracking-wide text-(--ink-soft)">Ocultos no menu pÃºblico</h2>
+                  <h2 className="text-sm uppercase tracking-wide text-(--ink-soft)">Ocultos no menu público</h2>
                   {hiddenEntries(menu.categories).map((entry) => (
                     <div
                       key={entry.kind === "category" ? entry.category.id : entry.item.id}
                       className="flex items-center justify-between gap-2 text-sm"
                     >
                       <span>
-                        {entry.kind === "category" ? entry.category.name : `${entry.item.name} Â· ${entry.categoryName}`}
+                        {entry.kind === "category" ? entry.category.name : `${entry.item.name} · ${entry.categoryName}`}
                       </span>
                       <button
                         type="button"
@@ -1233,7 +1233,7 @@ export function AdminPanel() {
                   [
                     ["today", "Hoje"],
                     ["week", "7 dias"],
-                    ["month", "MÃªs"],
+                    ["month", "Mês"],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -1249,7 +1249,7 @@ export function AdminPanel() {
               <section className="grid gap-3 sm:grid-cols-3">
                 <KpiCard
                   emphasis
-                  label={salesRange === "today" ? "Vendas do dia" : salesRange === "week" ? "Vendas em 7 dias" : "Vendas do mÃªs"}
+                  label={salesRange === "today" ? "Vendas do dia" : salesRange === "week" ? "Vendas em 7 dias" : "Vendas do mês"}
                   value={money(salesQuery.data?.sales ?? 0)}
                   trend={{
                     label: `${salesQuery.data?.orders ?? 0} ${(salesQuery.data?.orders ?? 0) === 1 ? "pedido" : "pedidos"}`,
@@ -1258,9 +1258,9 @@ export function AdminPanel() {
                 />
                 <KpiCard
                   emphasis
-                  label="Ticket mÃ©dio"
+                  label="Ticket médio"
                   value={money(salesQuery.data?.averageTicket ?? 0)}
-                  trend={{ label: "No perÃ­odo", tone: "flat" }}
+                  trend={{ label: "No período", tone: "flat" }}
                 />
                 <KpiCard
                   emphasis
@@ -1287,7 +1287,7 @@ export function AdminPanel() {
                       id: day.date,
                       cells: { dia: day.date, pedidos: day.orders, vendas: money(day.sales) },
                     }))}
-                    emptyTitle="Sem vendas neste perÃ­odo"
+                    emptyTitle="Sem vendas neste período"
                     emptyDescription="Os dias com pedidos aparecem aqui."
                     pageSize={8}
                   />
@@ -1309,7 +1309,7 @@ export function AdminPanel() {
                       receita: money(dish.revenue),
                     },
                   }))}
-                  emptyTitle="Ainda nÃ£o hÃ¡ vendas neste perÃ­odo"
+                  emptyTitle="Ainda não há vendas neste período"
                   emptyDescription="Os pratos mais pedidos aparecem aqui."
                   pageSize={5}
                 />
@@ -1333,7 +1333,7 @@ export function AdminPanel() {
                   {draft.mode === "create" ? "Novo prato" : "Editar prato"}
                 </SheetTitle>
                 <SheetDescription className="text-[#3d5246]!">
-                  Nome, preÃ§o, alergÃ©nios, stock e sugestÃµes no menu.
+                  Nome, preço, alergénios, stock e sugestões no menu.
                 </SheetDescription>
               </SheetHeader>
 
@@ -1361,10 +1361,10 @@ export function AdminPanel() {
                         ))}
                       </select>
                     </DashField>
-                    <DashField label="PreÃ§o (â‚¬)">
+                    <DashField label="Preço (€)">
                       <div className="relative">
                         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-[#3d5246]">
-                          â‚¬
+                          €
                         </span>
                         <input
                           className={`${dashControl} pl-8`}
@@ -1377,11 +1377,11 @@ export function AdminPanel() {
                     </DashField>
                   </div>
 
-                  <DashField label="DescriÃ§Ã£o">
+                  <DashField label="Descrição">
                     <textarea
                       className={dashTextarea}
                       rows={2}
-                      placeholder="Ingredientes principais, confeÃ§Ã£o ou notas para o cliente..."
+                      placeholder="Ingredientes principais, confeção ou notas para o cliente..."
                       value={draft.description}
                       onChange={(event) => setDraft({ ...draft, description: event.target.value })}
                     />
@@ -1395,7 +1395,7 @@ export function AdminPanel() {
                     onChange={(imageUrl) => setDraft({ ...draft, imageUrl })}
                   />
 
-                  <p className="text-sm font-medium text-[#122b22]">RestriÃ§Ãµes alimentares</p>
+                  <p className="text-sm font-medium text-[#122b22]">Restrições alimentares</p>
                   <div className="grid grid-cols-2 gap-3">
                     <DietChip
                       active={draft.isVegan}
@@ -1407,13 +1407,13 @@ export function AdminPanel() {
                       active={draft.isGlutenFree}
                       onClick={() => setDraft({ ...draft, isGlutenFree: !draft.isGlutenFree })}
                     >
-                      Sem glÃºten
+                      Sem glúten
                     </DietChip>
                   </div>
 
                   <div>
                     <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#3d5246]">
-                      Stock e sugestÃµes na ementa
+                      Stock e sugestões na ementa
                     </h3>
                     <div className="mt-3 flex flex-col gap-4">
                       <DashField label="Unidades em stock">
@@ -1456,7 +1456,7 @@ export function AdminPanel() {
                                 .filter((item) => item.id !== draft.itemId)
                                 .map((item) => (
                                   <option key={`extra-${item.id}`} value={item.id}>
-                                    {item.name} Â· {money(item.price)}
+                                    {item.name} · {money(item.price)}
                                   </option>
                                 )),
                             )}
@@ -1482,7 +1482,7 @@ export function AdminPanel() {
                   disabled={saving}
                   onClick={() => void saveDraft()}
                 >
-                  <SubmitLabel loading={saving} idle="Guardar prato" busy="A gravarâ€¦" />
+                  <SubmitLabel loading={saving} idle="Guardar prato" busy="A gravar…" />
                 </button>
               </SheetFooter>
             </>
@@ -1497,14 +1497,14 @@ export function AdminPanel() {
               <DialogHeader>
                 <DialogTitle>Mesa {selectedOrder.table.number}</DialogTitle>
                 <DialogDescription>
-                  {STATUS_LABEL[selectedOrder.status]} Â· {money(selectedOrder.totalAmount)}
+                  {STATUS_LABEL[selectedOrder.status]} · {money(selectedOrder.totalAmount)}
                 </DialogDescription>
               </DialogHeader>
               <ul className="space-y-1 text-sm text-(--ink)">
                 {selectedOrder.items.map((item, index) => (
                   <li key={`${selectedOrder.id}-${index}`}>
-                    {item.quantity}Ã— {item.name}
-                    {item.notes ? <span className="text-(--ink-soft)"> â€” {item.notes}</span> : null}
+                    {item.quantity}× {item.name}
+                    {item.notes ? <span className="text-(--ink-soft)"> — {item.notes}</span> : null}
                   </li>
                 ))}
               </ul>
@@ -1519,8 +1519,8 @@ export function AdminPanel() {
                   >
                     <SubmitLabel
                       loading={saving}
-                      idle={`AvanÃ§ar para ${STATUS_LABEL[NEXT_STATUS[selectedOrder.status] ?? "DELIVERED"]}`}
-                      busy="A atualizarâ€¦"
+                      idle={`Avançar para ${STATUS_LABEL[NEXT_STATUS[selectedOrder.status] ?? "DELIVERED"]}`}
+                      busy="A atualizar…"
                     />
                   </button>
                 </DialogFooter>
@@ -1542,13 +1542,13 @@ export function AdminPanel() {
               <DialogHeader>
                 <DialogTitle>
                   {pendingHide.kind === "category"
-                    ? `Ocultar categoria â€œ${pendingHide.category.name}â€`
-                    : `Ocultar â€œ${pendingHide.item.name}â€`}
+                    ? `Ocultar categoria “${pendingHide.category.name}”`
+                    : `Ocultar “${pendingHide.item.name}”`}
                 </DialogTitle>
                 <DialogDescription>
                   {pendingHide.kind === "category"
-                    ? "Esta categoria e os seus pratos deixam de aparecer na ementa pÃºblica. Podes repÃ´-la quando quiseres."
-                    : "Este prato deixa de aparecer na ementa pÃºblica. Podes repÃ´-lo mais tarde na secÃ§Ã£o de itens ocultos."}
+                    ? "Esta categoria e os seus pratos deixam de aparecer na ementa pública. Podes repô-la quando quiseres."
+                    : "Este prato deixa de aparecer na ementa pública. Podes repô-lo mais tarde na secção de itens ocultos."}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -1569,7 +1569,7 @@ export function AdminPanel() {
                   <SubmitLabel
                     loading={saving}
                     idle={pendingHide.kind === "category" ? "Ocultar categoria" : "Ocultar prato"}
-                    busy="A ocultarâ€¦"
+                    busy="A ocultar…"
                   />
                 </button>
               </DialogFooter>
@@ -1589,7 +1589,7 @@ export function AdminPanel() {
             <>
               <DialogHeader>
                 <DialogTitle>Mesa {qrTable.number}</DialogTitle>
-                <DialogDescription>QR desta mesa para o menu pÃºblico.</DialogDescription>
+                <DialogDescription>QR desta mesa para o menu público.</DialogDescription>
               </DialogHeader>
               <QrCard
                 table={qrTable}
@@ -1655,7 +1655,7 @@ function OrdersBoard({
 }) {
   const now = useNow();
   const columns: KitchenOrder["status"][] = ["PENDING", "PREPARING", "READY", "DELIVERED"];
-  const liveLabel = live === "live" ? "Em direto" : live === "connecting" ? "A ligarâ€¦" : "Offline";
+  const liveLabel = live === "live" ? "Em direto" : live === "connecting" ? "A ligar…" : "Offline";
 
   return (
     <div className="space-y-4">
@@ -1718,7 +1718,7 @@ function OrdersBoard({
           ))}
         </div>
       ) : orders.length === 0 ? (
-        <EmptyState icon={UtensilsCrossed} title="Ainda nÃ£o hÃ¡ pedidos" description="Os pedidos de hoje aparecem aqui em tempo real." />
+        <EmptyState icon={UtensilsCrossed} title="Ainda não há pedidos" description="Os pedidos de hoje aparecem aqui em tempo real." />
       ) : view === "kanban" ? (
         <div className="grid gap-3 xl:grid-cols-4">
           {columns.map((status) => {
@@ -1946,13 +1946,13 @@ function QrSection({
     if (!venueUrl) return;
     void navigator.clipboard.writeText(venueUrl).then(
       () => notifySuccess("Link do restaurante copiado."),
-      () => notifyError("NÃ£o foi possÃ­vel copiar o link."),
+      () => notifyError("Não foi possível copiar o link."),
     );
   }
 
   function downloadVenueQr() {
     if (!venueQrUrl) {
-      notifyError("O QR ainda estÃ¡ a gerar.");
+      notifyError("O QR ainda está a gerar.");
       return;
     }
     const link = document.createElement("a");
@@ -1964,14 +1964,14 @@ function QrSection({
 
   function printVenueQr() {
     if (!venueQrUrl) {
-      notifyError("O QR ainda estÃ¡ a gerar.");
+      notifyError("O QR ainda está a gerar.");
       return;
     }
     openQrPrintWindow({
-      title: `QR Entrada â€” ${restaurant.name}`,
+      title: `QR Entrada — ${restaurant.name}`,
       restaurantName: restaurant.name,
       publicPath,
-      items: [{ label: "Ementa digital", subtitle: "Entrada / balcÃ£o", dataUrl: venueQrUrl }],
+      items: [{ label: "Ementa digital", subtitle: "Entrada / balcão", dataUrl: venueQrUrl }],
     });
   }
 
@@ -1986,11 +1986,11 @@ function QrSection({
       .filter((entry): entry is { label: string; dataUrl: string } => entry !== null);
 
     if (items.length === 0) {
-      notifyError("Os QR ainda estÃ£o a gerar. Tenta novamente dentro de instantes.");
+      notifyError("Os QR ainda estão a gerar. Tenta novamente dentro de instantes.");
       return;
     }
     openQrPrintWindow({
-      title: `QR das Mesas â€” ${restaurant.name}`,
+      title: `QR das Mesas — ${restaurant.name}`,
       restaurantName: restaurant.name,
       publicPath,
       items,
@@ -2007,7 +2007,7 @@ function QrSection({
                 Passo 1
               </span>
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-(--ink-soft)">
-                Entrada / balcÃ£o
+                Entrada / balcão
               </p>
             </div>
 
@@ -2022,7 +2022,7 @@ function QrSection({
               <div className="min-w-0">
                 <h2 className="display text-2xl text-(--ink)">QR do estabelecimento</h2>
                 <p className="mt-0.5 truncate text-sm text-(--ink-soft)">
-                  Um cÃ³digo geral para colocar na entrada ou no balcÃ£o (sem mesa associada).
+                  Um código geral para colocar na entrada ou no balcão (sem mesa associada).
                 </p>
               </div>
             </div>
@@ -2107,12 +2107,12 @@ function QrSection({
               </p>
             </div>
             <h2 className="display mt-1.5 text-xl text-(--ink)">
-              {tables.length === 0 ? "Preparar o salÃ£o" : "QR das mesas"}
+              {tables.length === 0 ? "Preparar o salão" : "QR das mesas"}
             </h2>
             <p className="mt-0.5 max-w-xl text-sm text-(--ink-soft)">
               {tables.length === 0
-                ? "Cada mesa recebe o seu cÃ³digo. Quando o cliente pede, a cozinha vÃª o nÃºmero certo."
-                : `${tables.length} ${tables.length === 1 ? "mesa configurada" : "mesas configuradas"} Â· ${activeTables.length} ${activeTables.length === 1 ? "ativa" : "ativas"}${inactiveTables.length > 0 ? ` Â· ${inactiveTables.length} ${inactiveTables.length === 1 ? "inativa" : "inativas"}` : ""}.`}
+                ? "Cada mesa recebe o seu código. Quando o cliente pede, a cozinha vê o número certo."
+                : `${tables.length} ${tables.length === 1 ? "mesa configurada" : "mesas configuradas"} · ${activeTables.length} ${activeTables.length === 1 ? "ativa" : "ativas"}${inactiveTables.length > 0 ? ` · ${inactiveTables.length} ${inactiveTables.length === 1 ? "inativa" : "inativas"}` : ""}.`}
             </p>
           </div>
 
@@ -2140,9 +2140,9 @@ function QrSection({
                   <QrCode className="size-5" aria-hidden />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-(--ink)">ComeÃ§ar pelas mesas do salÃ£o</p>
+                  <p className="text-sm font-semibold text-(--ink)">Começar pelas mesas do salão</p>
                   <p className="mt-0.5 text-sm text-(--ink-soft)">
-                    Escolhe quantas mesas tens para gerar os cÃ³digos da Mesa 1 em diante, prontos a imprimir.
+                    Escolhe quantas mesas tens para gerar os códigos da Mesa 1 em diante, prontos a imprimir.
                   </p>
                 </div>
               </div>
@@ -2183,7 +2183,7 @@ function QrSection({
                   disabled={saving || !tableCount || Number(tableCount) < 1}
                   onClick={onCreateTables}
                 >
-                  <SubmitLabel loading={saving} idle="Criar mesas e gerar QR" busy="A criarâ€¦" />
+                  <SubmitLabel loading={saving} idle="Criar mesas e gerar QR" busy="A criar…" />
                 </button>
               </div>
             </div>
@@ -2237,7 +2237,7 @@ function QrSection({
                       className={`${menuField} h-8 w-16 px-2 py-1 text-center text-xs`}
                       inputMode="numeric"
                       value={tableCount}
-                      aria-label="NÃºmero de mesas a acrescentar"
+                      aria-label="Número de mesas a acrescentar"
                       onChange={(event) => onTableCount(event.target.value.replace(/\D/g, ""))}
                     />
                     <button
@@ -2247,7 +2247,7 @@ function QrSection({
                       onClick={onCreateTables}
                     >
                       <Plus className="size-3.5" aria-hidden />
-                      <SubmitLabel loading={saving} idle="Adicionar" busy="A criarâ€¦" />
+                      <SubmitLabel loading={saving} idle="Adicionar" busy="A criar…" />
                     </button>
                   </div>
                 </div>
@@ -2311,11 +2311,11 @@ function TableQrTile({
 
   function printQr() {
     if (!dataUrl) {
-      notifyError("O QR ainda estÃ¡ a gerar.");
+      notifyError("O QR ainda está a gerar.");
       return;
     }
     openQrPrintWindow({
-      title: `Mesa ${table.number} â€” ${restaurantName}`,
+      title: `Mesa ${table.number} — ${restaurantName}`,
       restaurantName,
       publicPath,
       items: [{ label: `Mesa ${table.number}`, dataUrl }],
@@ -2324,7 +2324,7 @@ function TableQrTile({
 
   function downloadQr() {
     if (!dataUrl) {
-      notifyError("O QR ainda estÃ¡ a gerar.");
+      notifyError("O QR ainda está a gerar.");
       return;
     }
     const link = document.createElement("a");
@@ -2382,7 +2382,7 @@ function TableQrTile({
       </button>
 
       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-(--dash-card-border) pt-2">
-        <p className="truncate font-mono text-[10px] text-(--ink-soft)">{publicPath}?mesa=â€¦</p>
+        <p className="truncate font-mono text-[10px] text-(--ink-soft)">{publicPath}?mesa=…</p>
         <button
           type="button"
           onClick={printQr}
@@ -2422,11 +2422,11 @@ function QrCard({
 
   function printSingle() {
     if (!dataUrl) {
-      notifyError("O QR ainda estÃ¡ a gerar.");
+      notifyError("O QR ainda está a gerar.");
       return;
     }
     openQrPrintWindow({
-      title: `Mesa ${table.number} â€” ${restaurantName}`,
+      title: `Mesa ${table.number} — ${restaurantName}`,
       restaurantName,
       publicPath: `/m/${slug}`,
       items: [{ label: `Mesa ${table.number}`, dataUrl }],
@@ -2446,10 +2446,10 @@ function QrCard({
         />
       </div>
       <div className="rounded-xl border border-(--dash-card-border) bg-[#faf7f2] px-3 py-2 text-left">
-        <p className="truncate font-mono text-xs font-semibold text-(--ink)">/m/{slug}?mesa=â€¦</p>
+        <p className="truncate font-mono text-xs font-semibold text-(--ink)">/m/{slug}?mesa=…</p>
         {host ? <p className="mt-0.5 truncate font-mono text-[10px] text-(--ink-soft)/75">{host}</p> : null}
       </div>
-      {!table.active ? <p className="text-sm text-rose-700">Esta mesa estÃ¡ inativa. O QR pÃºblico nÃ£o abre.</p> : null}
+      {!table.active ? <p className="text-sm text-rose-700">Esta mesa está inativa. O QR público não abre.</p> : null}
       {dataUrl ? (
         <div className="flex justify-center gap-2">
           <a href={dataUrl} download={`mesa-${table.number}.png`} className="dashboard-btn-forest text-xs">
@@ -2494,10 +2494,10 @@ function TeamPanel({
       await api("/api/auth/invite", { body: { name, email, role: inviteRole } });
       setName("");
       setEmail("");
-      notifySuccess("Convite enviado. A pessoa usa o cÃ³digo do email para escolher a palavra-passe.");
+      notifySuccess("Convite enviado. A pessoa usa o código do email para escolher a palavra-passe.");
       await onRefresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel convidar.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível convidar.");
     } finally {
       setSaving(false);
     }
@@ -2509,16 +2509,16 @@ function TeamPanel({
       notifySuccess(member.active ? "Conta desativada." : "Conta reativada.");
       await onRefresh();
     } catch (reason) {
-      notifyError(reason instanceof ApiError ? reason.message : "NÃ£o foi possÃ­vel atualizar.");
+      notifyError(reason instanceof ApiError ? reason.message : "Não foi possível atualizar.");
     }
   }
 
   return (
     <div className="space-y-4">
       <article className="dashboard-card rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-(--ink)">Convidar funcionÃ¡rio</h2>
+        <h2 className="text-sm font-semibold text-(--ink)">Convidar funcionário</h2>
         <p className="mt-1 text-xs text-(--ink-soft)">
-          A cozinha abre o KDS e marca pratos esgotados. O gestor configura o estabelecimento, a equipa e a subscriÃ§Ã£o.
+          A cozinha abre o KDS e marca pratos esgotados. O gestor configura o estabelecimento, a equipa e a subscrição.
         </p>
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(10rem,11rem)_auto] lg:items-end">
           <input
@@ -2543,7 +2543,7 @@ function TeamPanel({
             <option value="ADMIN">Gestor</option>
           </select>
           <button type="button" className="dashboard-btn-forest h-10 text-sm" disabled={saving} onClick={() => void invite()}>
-            <SubmitLabel loading={saving} idle="Enviar convite" busy="A enviarâ€¦" />
+            <SubmitLabel loading={saving} idle="Enviar convite" busy="A enviar…" />
           </button>
         </div>
       </article>
@@ -2557,7 +2557,7 @@ function TeamPanel({
         <DataTable
           columns={[
             { key: "pessoa", header: "Pessoa" },
-            { key: "funcao", header: "FunÃ§Ã£o" },
+            { key: "funcao", header: "Função" },
             { key: "estado", header: "Estado" },
             { key: "acoes", header: "", align: "right", className: "w-12" },
           ]}
@@ -2593,8 +2593,8 @@ function TeamPanel({
             };
           })}
           loading={loading}
-          emptyTitle="Ainda nÃ£o hÃ¡ membros na equipa"
-          emptyDescription="Convida um gestor ou alguÃ©m da cozinha para comeÃ§ar."
+          emptyTitle="Ainda não há membros na equipa"
+          emptyDescription="Convida um gestor ou alguém da cozinha para começar."
         />
       </div>
     </div>

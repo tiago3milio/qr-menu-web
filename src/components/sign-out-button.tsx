@@ -141,7 +141,7 @@ export function SignOutButton({
               }
             >
               <LogOut className="size-4" />
-              {leaving ? "A sairâ€¦" : "Sair"}
+              {leaving ? "A sair…" : "Sair"}
             </button>
           </div>,
           document.body,
